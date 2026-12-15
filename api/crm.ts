@@ -1,0 +1,291 @@
+// Función del servidor: conecta la app con Airtable. La llave de Airtable solo vive aquí (variable de entorno).
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+const BASE = "appkesH0lrwUk3PGu";
+const T_CLI = "tblGjJ6OJnYLFHIQZ"; // CRM de clientes
+const T_CON = "tblIqBjWdrOoi6QiI"; // Contactos
+
+const F = {
+  nombre: "fldtiMehlfkgM2prj",
+  telefono: "flddnxz1NcDUNSQdE",
+  estadoLlamada: "fldWImESFy3QROWDP",
+  ultimaLlamada: "fldolTUv9royppyOZ",
+  whatsapp: "fldpO2GRZ0o7kC100",
+  etapa: "fldV2R65R1u8SuX4e",
+  direccion: "fldI5KgeR0GpTWDTu",
+  distrito: "fld3eYdpQomsUQYAB",
+  tipo: "fld1SEqiXvaOAnaYa",
+  observacion: "fldIkcDs5DQk5J9kT",
+  maps: "fldPK7ZnTsORgvw78",
+  waEnviado: "fldiz8QGVZG3UAVua",
+  fechaVisita: "fldISzVOwd3Ex6MEZ",
+  fechaLlamada: "fldA3KcRtJGvlr4E8",
+  proximaAccion: "fldHsMjewRLrPhMlM",
+  correo: "fldGUqR6xOpHNLis6",
+  contactos: "fldDsHIR9tflxHnlM",
+  procedencia: "fldMmQUxE8zf1Pa15",
+  procedenciaLead: "fld0sF3jDoQwx5Xwj",
+  seguimiento: "fld5fOR7EMwvd1D8k",
+  resultado: "fldaNuMu3v8GWErnh",
+  waBusiness: "fld5WbaZNhijP50Bt",
+  fechaRecoleccion: "fldzlGfK7FQDwbxKq",
+  fechaCierre: "fldi96aj0Qg16WcSu",
+};
+const C = {
+  resumen: "fldVPyNY68Xi9VCad",
+  cliente: "fld4SrvGMZxCEPuWk",
+  fecha: "fldwWknrrk8JClKj8",
+  tipo: "fldkCZju210hsDb4x",
+  nota: "fldDNWNNyIARiVi81",
+};
+
+const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
+
+class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+
+async function at(path: string, init: { method?: string; body?: unknown } = {}) {
+  const token = env("AIRTABLE_TOKEN");
+  let r: Response;
+  try {
+    r = await fetch(`https://api.airtable.com/v0/${BASE}/${path}`, {
+      method: init.method ?? "GET",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+    });
+  } catch {
+    throw new HttpError(502, "No se pudo conectar con Airtable. Intenta de nuevo en un momento.");
+  }
+  const data: any = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = data?.error?.message || data?.error?.type || data?.error || r.statusText;
+    if (r.status === 401 || r.status === 403) throw new HttpError(502, `Airtable rechazó la llave (${m}). Revisa que la llave tenga acceso a la base CRM Prosegur - Henry.`);
+    throw new HttpError(502, `Airtable: ${m}`);
+  }
+  return data;
+}
+
+async function listar(tabla: string, params: Record<string, string> = {}) {
+  const out: any[] = [];
+  let offset: string | undefined;
+  do {
+    const q = new URLSearchParams({ ...params, pageSize: "100", returnFieldsByFieldId: "true" });
+    if (offset) q.set("offset", offset);
+    const d = await at(`${tabla}?${q}`);
+    out.push(...d.records);
+    offset = d.offset;
+  } while (offset);
+  return out;
+}
+
+// ---------- conversión ----------
+const nom = (v: any) => (v && typeof v === "object" ? v.name : v) ?? null;
+
+function coordsDeUrl(u: string | null): [number, number] | null {
+  if (!u) return null;
+  const m = u.match(/(?:query=|q=|@|ll=)(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/) || u.match(/(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);
+  if (!m) return null;
+  const lat = Number(m[1]), lng = Number(m[2]);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+}
+
+function aCliente(r: any) {
+  const f = r.fields ?? {};
+  const maps = f[F.maps] ?? null;
+  const c = coordsDeUrl(maps);
+  return {
+    id: r.id,
+    nombre_apellido: f[F.nombre] ?? "",
+    telefono: f[F.telefono] ?? "",
+    correo: f[F.correo] ?? null,
+    direccion: f[F.direccion] ?? null,
+    distrito: nom(f[F.distrito]),
+    tipo: nom(f[F.tipo]),
+    estado: nom(f[F.etapa]),
+    estado_llamada: nom(f[F.estadoLlamada]),
+    observaciones: f[F.observacion] ?? null,
+    maps_url: maps,
+    latitud: c ? c[0] : null,
+    longitud: c ? c[1] : null,
+    proxima_accion: f[F.proximaAccion] ?? null,
+    procedencia: nom(f[F.procedencia]) ?? f[F.procedenciaLead] ?? null,
+    seguimiento: nom(f[F.seguimiento]),
+    resultado: nom(f[F.resultado]),
+    whatsapp_enviado: !!f[F.waEnviado],
+    fecha_recoleccion: f[F.fechaRecoleccion] ?? null,
+    fecha_visita: f[F.fechaVisita] ?? null,
+    fecha_llamada: f[F.fechaLlamada] ?? null,
+    ultima_llamada: f[F.ultimaLlamada] ?? null,
+    fecha_cierre: f[F.fechaCierre] ?? null,
+    created_at: r.createdTime,
+  };
+}
+
+function aContacto(r: any) {
+  const f = r.fields ?? {};
+  return {
+    id: r.id,
+    cliente_id: (f[C.cliente] ?? [])[0] ?? null,
+    fecha_hora: f[C.fecha] ?? r.createdTime,
+    tipo: nom(f[C.tipo]) ?? "Visita",
+    nota: f[C.nota] ?? null,
+  };
+}
+
+const txt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+// Opciones de selección: se envían tal cual para no crear opciones nuevas en Airtable.
+const opc = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+const soloDigitos = (s: string) => s.replace(/\D/g, "");
+const hoyLima = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" });
+
+function campos(v: any) {
+  const tel = soloDigitos(String(v.telefono ?? ""));
+  const out: Record<string, unknown> = {
+    [F.nombre]: txt(v.nombre_apellido),
+    [F.telefono]: tel || null,
+    [F.correo]: txt(v.correo),
+    [F.direccion]: txt(v.direccion),
+    [F.distrito]: opc(v.distrito),
+    [F.tipo]: opc(v.tipo),
+    [F.etapa]: opc(v.estado),
+    [F.observacion]: txt(v.observaciones),
+  };
+  if (/^9\d{8}$/.test(tel)) out[F.whatsapp] = `https://wa.me/51${tel}`;
+  const lat = Number(v.latitud), lng = Number(v.longitud);
+  if (v.latitud != null && v.longitud != null && Number.isFinite(lat) && Number.isFinite(lng)) {
+    out[F.maps] = `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`;
+  } else {
+    out[F.maps] = txt(v.maps_url);
+  }
+  return out;
+}
+
+// ---------- sesión ----------
+function secreto() {
+  return `${env("CLAVE_APP")}::${env("AIRTABLE_TOKEN")}`;
+}
+function firmar(exp: number) {
+  return createHmac("sha256", secreto()).update(String(exp)).digest("base64url");
+}
+function iguales(a: string, b: string) {
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+function tokenValido(tok: string | undefined) {
+  if (!tok) return false;
+  const [expS, firma] = tok.split(".");
+  const exp = Number(expS);
+  if (!exp || exp < Date.now() || !firma) return false;
+  return iguales(firma, firmar(exp));
+}
+
+const ID = /^rec[A-Za-z0-9]{14}$/;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+async function contactosDe(clienteId: string) {
+  const cli = await at(`${T_CLI}/${clienteId}?returnFieldsByFieldId=true`);
+  const ids: string[] = cli.fields?.[F.contactos] ?? [];
+  if (!ids.length) return [];
+  const out: any[] = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const parte = ids.slice(i, i + 50);
+    const formula = `OR(${parte.map((x) => `RECORD_ID()='${x}'`).join(",")})`;
+    out.push(...(await listar(T_CON, { filterByFormula: formula })));
+  }
+  return out.map(aContacto).sort((a, b) => (a.fecha_hora < b.fecha_hora ? 1 : -1));
+}
+
+async function registrarContacto(clienteId: string, nombre: string, tipo: string, nota: string | null, fecha?: string) {
+  const ahora = fecha ?? new Date().toISOString();
+  await at(T_CON, {
+    method: "POST",
+    body: { typecast: true, records: [{ fields: { [C.resumen]: `${tipo} - ${nombre}`, [C.cliente]: [clienteId], [C.fecha]: ahora, [C.tipo]: tipo, [C.nota]: nota } }] },
+  });
+  const extra: Record<string, unknown> = {};
+  if (tipo === "Visita") extra[F.fechaVisita] = hoyLima();
+  if (tipo === "Llamada") { extra[F.fechaLlamada] = hoyLima(); extra[F.ultimaLlamada] = ahora; }
+  if (tipo === "WhatsApp") extra[F.waEnviado] = true;
+  await at(`${T_CLI}/${clienteId}`, { method: "PATCH", body: { typecast: true, fields: extra } });
+}
+
+export default async function handler(req: any, res: any) {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    if (!env("AIRTABLE_TOKEN") || !env("CLAVE_APP")) throw new HttpError(503, "La app aún no está configurada: falta la llave de Airtable o la clave de la app en Vercel.");
+    const accion = String(req.query?.accion ?? "");
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body ?? {};
+
+    if (accion === "login") {
+      if (req.method !== "POST") throw new HttpError(405, "Método no permitido");
+      const clave = String(body.clave ?? "");
+      if (!iguales(clave, String(env("CLAVE_APP")))) throw new HttpError(401, "Clave incorrecta");
+      const exp = Date.now() + 1000 * 60 * 60 * 24 * 60; // 60 días
+      return res.status(200).json({ token: `${exp}.${firmar(exp)}` });
+    }
+
+    const auth = String(req.headers?.authorization ?? "").replace(/^Bearer\s+/i, "");
+    if (!tokenValido(auth)) throw new HttpError(401, "Sesión vencida. Vuelve a ingresar.");
+
+    const id = String(req.query?.id ?? "");
+    switch (accion) {
+      case "clientes": {
+        const recs = await listar(T_CLI);
+        const lista = recs.map(aCliente).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+        return res.status(200).json(lista);
+      }
+      case "cliente": {
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        return res.status(200).json(aCliente(await at(`${T_CLI}/${id}?returnFieldsByFieldId=true`)));
+      }
+      case "crear": {
+        if (req.method !== "POST") throw new HttpError(405, "Método no permitido");
+        if (!txt(body.nombre_apellido)) throw new HttpError(400, "Falta el nombre");
+        const d = await at(`${T_CLI}?returnFieldsByFieldId=true`, { method: "POST", body: { typecast: true, records: [{ fields: campos(body) }] } });
+        const nuevo = d.records[0];
+        await registrarContacto(nuevo.id, txt(body.nombre_apellido)!, "Visita", "Registro del cliente desde la app");
+        return res.status(200).json({ id: nuevo.id });
+      }
+      case "editar": {
+        if (req.method !== "PATCH") throw new HttpError(405, "Método no permitido");
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { typecast: true, fields: campos(body) } });
+        return res.status(200).json({ ok: true });
+      }
+      case "eliminar": {
+        if (req.method !== "DELETE") throw new HttpError(405, "Método no permitido");
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        const cons = await contactosDe(id);
+        for (let i = 0; i < cons.length; i += 10) {
+          const q = cons.slice(i, i + 10).map((c) => `records[]=${c.id}`).join("&");
+          await at(`${T_CON}?${q}`, { method: "DELETE" });
+        }
+        await at(`${T_CLI}/${id}`, { method: "DELETE" });
+        return res.status(200).json({ ok: true });
+      }
+      case "contactos_cliente": {
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        return res.status(200).json(await contactosDe(id));
+      }
+      case "contactos_rango": {
+        const inicio = String(req.query?.inicio ?? ""), fin = String(req.query?.fin ?? "");
+        if (!ISO.test(inicio) || !ISO.test(fin)) throw new HttpError(400, "Fechas no válidas");
+        const formula = `AND(NOT(IS_BEFORE({Fecha y hora}, '${inicio}')), IS_BEFORE({Fecha y hora}, '${fin}'))`;
+        const recs = await listar(T_CON, { filterByFormula: formula });
+        return res.status(200).json(recs.map(aContacto).sort((a, b) => (a.fecha_hora < b.fecha_hora ? 1 : -1)));
+      }
+      case "contacto_crear": {
+        if (req.method !== "POST") throw new HttpError(405, "Método no permitido");
+        const cid = String(body.cliente_id ?? "");
+        if (!ID.test(cid)) throw new HttpError(400, "Cliente no válido");
+        const tipo = ["Visita", "Llamada", "WhatsApp"].includes(body.tipo) ? body.tipo : "Visita";
+        const cli = aCliente(await at(`${T_CLI}/${cid}?returnFieldsByFieldId=true`));
+        await registrarContacto(cid, cli.nombre_apellido || "Cliente", tipo, txt(body.nota));
+        return res.status(200).json({ ok: true });
+      }
+      default:
+        throw new HttpError(404, "Acción no encontrada");
+    }
+  } catch (e: any) {
+    const status = e instanceof HttpError ? e.status : 500;
+    return res.status(status).json({ error: e?.message ?? "Error inesperado" });
+  }
+}

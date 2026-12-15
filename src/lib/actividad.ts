@@ -1,0 +1,34 @@
+import type { Cliente, Contacto } from "@/components/crm/data";
+import { diaLima } from "@/lib/crm";
+
+export type Actividad = { cliente_id: string; dia: string; tipo: string; hora: string | null };
+
+/** Junta lo que ya está en tu base (fechas de visita y llamada) con lo registrado desde la app. */
+export function actividades(clientes: Cliente[], contactos: Contacto[]): Actividad[] {
+  const vistos = new Map<string, Actividad>();
+  const add = (a: Actividad) => {
+    const k = `${a.cliente_id}|${a.dia}|${a.tipo}`;
+    const previo = vistos.get(k);
+    if (!previo || (!previo.hora && a.hora)) vistos.set(k, a);
+  };
+  for (const c of clientes) {
+    if (c.fecha_visita) add({ cliente_id: c.id, dia: c.fecha_visita.slice(0, 10), tipo: "Visita", hora: null });
+    if (c.fecha_llamada) add({ cliente_id: c.id, dia: c.fecha_llamada.slice(0, 10), tipo: "Llamada", hora: null });
+    if (c.ultima_llamada) add({ cliente_id: c.id, dia: diaLima(c.ultima_llamada), tipo: "Llamada", hora: c.ultima_llamada });
+  }
+  for (const k of contactos) {
+    if (k.cliente_id) add({ cliente_id: k.cliente_id, dia: diaLima(k.fecha_hora), tipo: k.tipo, hora: k.fecha_hora });
+  }
+  return [...vistos.values()];
+}
+
+export function contar<T>(lista: T[], clave: (x: T) => string | null | undefined, vacio = "Sin dato") {
+  const m = new Map<string, number>();
+  for (const x of lista) {
+    const k = (clave(x) ?? "").trim() || vacio;
+    m.set(k, (m.get(k) ?? 0) + 1);
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+export const CERRADOS = ["Cierre ganado", "Cliente", "No quiere", "TelpNoExiste"];
