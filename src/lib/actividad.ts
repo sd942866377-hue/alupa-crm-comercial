@@ -32,3 +32,18 @@ export function contar<T>(lista: T[], clave: (x: T) => string | null | undefined
 }
 
 export const CERRADOS = ["Cierre ganado", "Cliente", "No quiere", "TelpNoExiste"];
+
+/** Último día en que tuviste contacto con el cliente, según tu base. */
+export function ultimoContacto(c: Cliente): string {
+  const fechas = [c.fecha_visita, c.fecha_llamada, c.ultima_llamada ? diaLima(c.ultima_llamada) : null, c.fecha_recoleccion, diaLima(c.created_at)]
+    .filter((x): x is string => !!x).map((x) => x.slice(0, 10));
+  return fechas.sort().at(-1)!;
+}
+
+/** Clientes abiertos sin ningún contacto en los últimos `dias` días. */
+export function esOlvidado(c: Cliente, hoy: string, dias = 30) {
+  if (CERRADOS.includes((c.estado ?? "").trim())) return false;
+  if (c.proxima_accion && c.proxima_accion.slice(0, 10) >= hoy) return false;
+  const limite = new Date(new Date(`${hoy}T12:00:00-05:00`).getTime() - dias * 86400000).toISOString().slice(0, 10);
+  return ultimoContacto(c) < limite;
+}

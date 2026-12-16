@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { EstadoBadge } from "@/components/crm/EstadoBadge";
 import { clientesQuery, type Cliente } from "@/components/crm/data";
 import { colorEstado, diaLima, ESTADOS, mensajeError } from "@/lib/crm";
-import { CERRADOS } from "@/lib/actividad";
+import { CERRADOS, esOlvidado, ultimoContacto } from "@/lib/actividad";
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const val = (v: string | null, vacio: string) => (v ?? "").trim() || vacio;
@@ -30,11 +30,13 @@ export default function Clientes() {
   const hoy = diaLima(new Date());
   const activos = FILTROS.filter((f) => params.get(f.param));
   const pendientes = params.get("pendientes") === "1";
+  const olvidados = params.get("olvidados") === "1";
   const quitar = (p: string) => { const n = new URLSearchParams(params); n.delete(p); setParams(n, { replace: true }); };
   const ponerEtapa = (e: string) => { const n = new URLSearchParams(params); if (e) n.set("etapa", e); else n.delete("etapa"); setParams(n, { replace: true }); };
 
   const lista = (data ?? []).filter((c) =>
     activos.every((f) => f.valor(c) === params.get(f.param)) &&
+    (!olvidados || esOlvidado(c, hoy)) &&
     (!pendientes || (!!c.proxima_accion && c.proxima_accion.slice(0, 10) <= hoy && !CERRADOS.includes((c.estado ?? "").trim()))) &&
     (!t || [c.nombre_apellido, c.telefono, c.distrito ?? "", c.direccion ?? "", c.observaciones ?? ""].some((x) => sinTildes(x).includes(t))));
 
@@ -73,13 +75,18 @@ export default function Clientes() {
           </button>
         ))}
       </div>
-      {(activos.some((f) => f.param !== "etapa") || pendientes) && (
+      {(activos.some((f) => f.param !== "etapa") || pendientes || olvidados) && (
         <div className="flex flex-wrap gap-2">
           {activos.filter((f) => f.param !== "etapa").map((f) => (
             <button key={f.param} onClick={() => quitar(f.param)} className="flex h-9 items-center gap-1 rounded-full bg-gold px-3 text-sm font-medium text-gold-foreground">
               {f.titulo}: {params.get(f.param)} <X className="h-4 w-4" />
             </button>
           ))}
+          {olvidados && (
+            <button onClick={() => quitar("olvidados")} className="flex h-9 items-center gap-1 rounded-full bg-gold px-3 text-sm font-medium text-gold-foreground">
+              Olvidados (más de 30 días) <X className="h-4 w-4" />
+            </button>
+          )}
           {pendientes && (
             <button onClick={() => quitar("pendientes")} className="flex h-9 items-center gap-1 rounded-full bg-gold px-3 text-sm font-medium text-gold-foreground">
               Por hacer <X className="h-4 w-4" />
@@ -110,6 +117,7 @@ export default function Clientes() {
                 <EstadoBadge estado={c.estado} />
               </div>
               <div className="mt-1 text-sm text-muted-foreground">{[c.telefono, c.distrito, c.tipo, c.estado_llamada?.trim()].filter(Boolean).join(" · ")}</div>
+              {olvidados && <div className="mt-1 text-xs font-semibold text-destructive">Último contacto: {new Date(`${ultimoContacto(c)}T12:00:00-05:00`).toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Lima" })}</div>}
               {c.observaciones && <div className="mt-1 line-clamp-2 text-sm">{c.observaciones}</div>}
             </Link>
           </li>

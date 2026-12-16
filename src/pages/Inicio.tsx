@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { clientesQuery, contactosRangoQuery } from "@/components/crm/data";
 import { colorEstado, soles, diaLima, fechaCorta, horaLima, mensajeError, mesLima, rangoDia, rangoMes } from "@/lib/crm";
-import { actividades, CERRADOS, contar } from "@/lib/actividad";
+import { actividades, CERRADOS, contar, esOlvidado } from "@/lib/actividad";
 import { CalendarioMes } from "@/components/crm/CalendarioMes";
 
 function Tarjeta({ titulo, valor, destacada, to, onClick, abierta }: {
@@ -109,6 +109,7 @@ export default function Inicio() {
   const esMesActual = mes === mesLima(new Date());
   const nombreMes = new Date(`${mes}-15T12:00:00-05:00`).toLocaleDateString("es-PE", { month: "long", year: "numeric", timeZone: "America/Lima" });
 
+  const olvidados = lista.filter((c) => esOlvidado(c, hoy));
   const agendadosMes = lista.filter((c) => c.proxima_accion?.slice(0, 7) === mes && !CERRADOS.includes((c.estado ?? "").trim()));
 
   return (
@@ -161,6 +162,16 @@ export default function Inicio() {
           </ul>
           {pendientes.length > 8 && <Link to="/clientes?pendientes=1" className="mt-2 block text-sm font-semibold text-primary">Ver los {pendientes.length}</Link>}
         </section>
+      )}
+
+      {olvidados.length > 0 && (
+        <Link to="/clientes?olvidados=1" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border-2 border-destructive/40 bg-card p-4 shadow-sm">
+          <span className="min-w-0">
+            <span className="block font-semibold">Clientes olvidados ({olvidados.length})</span>
+            <span className="text-sm text-muted-foreground">Sin contacto hace más de 30 días y sin fecha agendada</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-muted-foreground" />
+        </Link>
       )}
 
       <CalendarioMes mes={mes} hoy={hoy} actividades={actMes} agendados={agendadosMes} nombres={nombres}
