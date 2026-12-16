@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " AlupaCRMApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " AlupaCRMApp/1.1");
 
         CookieManager.getInstance().setAcceptCookie(true);
 
