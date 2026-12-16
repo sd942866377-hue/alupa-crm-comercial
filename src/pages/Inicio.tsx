@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { clientesQuery, contactosRangoQuery } from "@/components/crm/data";
-import { colorEstado, soles, diaLima, fechaCorta, horaLima, mensajeError, mesLima, rangoDia, rangoMes } from "@/lib/crm";
+import { colorEstado, PROCEDENCIAS, soles, diaLima, fechaCorta, horaLima, mensajeError, mesLima, rangoDia, rangoMes } from "@/lib/crm";
 import { actividades, CERRADOS, contar, esOlvidado } from "@/lib/actividad";
 import { CalendarioMes } from "@/components/crm/CalendarioMes";
 
@@ -110,6 +110,13 @@ export default function Inicio() {
   const nombreMes = new Date(`${mes}-15T12:00:00-05:00`).toLocaleDateString("es-PE", { month: "long", year: "numeric", timeZone: "America/Lima" });
 
   const olvidados = lista.filter((c) => esOlvidado(c, hoy));
+  const procDe = new Map(lista.map((c) => [c.id, c.procedencia?.trim() || "Sin procedencia"]));
+  const porProc = new Map<string, { nuevos: number; contactos: number }>();
+  const fila = (k: string) => porProc.get(k) ?? porProc.set(k, { nuevos: 0, contactos: 0 }).get(k)!;
+  for (const p of PROCEDENCIAS) fila(p);
+  for (const c of nuevosLista) fila(c.procedencia?.trim() || "Sin procedencia").nuevos += 1;
+  for (const a of actMes) fila(procDe.get(a.cliente_id) ?? "Sin procedencia").contactos += 1;
+  const tablaProc = [...porProc.entries()].filter(([k, v]) => (PROCEDENCIAS as readonly string[]).includes(k) || v.nuevos || v.contactos);
   const agendadosMes = lista.filter((c) => c.proxima_accion?.slice(0, 7) === mes && !CERRADOS.includes((c.estado ?? "").trim()));
 
   return (
@@ -163,6 +170,23 @@ export default function Inicio() {
           {pendientes.length > 8 && <Link to="/clientes?pendientes=1" className="mt-2 block text-sm font-semibold text-primary">Ver los {pendientes.length}</Link>}
         </section>
       )}
+
+      <section className="rounded-2xl bg-card p-4 shadow-sm">
+        <h2 className="mb-3 font-semibold capitalize">Procedencia · {nombreMes}</h2>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Procedencia</span>
+          <span className="text-right text-xs text-muted-foreground">Nuevos</span>
+          <span className="text-right text-xs text-muted-foreground">Contactos</span>
+          {tablaProc.map(([k, v]) => (
+            <Link key={k} to={`/clientes?procedencia=${encodeURIComponent(k)}`} className="contents">
+              <span className="truncate py-1.5 font-medium">{k}</span>
+              <span className="py-1.5 text-right font-semibold text-primary">{v.nuevos}</span>
+              <span className="py-1.5 text-right font-semibold text-primary">{v.contactos}</span>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Nuevos: clientes que entraron este mes. Contactos: visitas, llamadas y WhatsApp del mes. Toca una fila para ver esos clientes.</p>
+      </section>
 
       {olvidados.length > 0 && (
         <Link to="/clientes?olvidados=1" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border-2 border-destructive/40 bg-card p-4 shadow-sm">

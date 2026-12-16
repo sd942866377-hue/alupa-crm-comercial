@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { EstadoBadge } from "@/components/crm/EstadoBadge";
 import { clientesQuery, type Cliente } from "@/components/crm/data";
-import { colorEstado, diaLima, ESTADOS, mensajeError } from "@/lib/crm";
+import { colorEstado, diaLima, ESTADOS, mensajeError, PROCEDENCIAS } from "@/lib/crm";
 import { CERRADOS, esOlvidado, ultimoContacto } from "@/lib/actividad";
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -32,6 +32,7 @@ export default function Clientes() {
   const pendientes = params.get("pendientes") === "1";
   const olvidados = params.get("olvidados") === "1";
   const quitar = (p: string) => { const n = new URLSearchParams(params); n.delete(p); setParams(n, { replace: true }); };
+  const ponerProc = (p: string) => { const n = new URLSearchParams(params); if (p && n.get("procedencia") !== p) n.set("procedencia", p); else n.delete("procedencia"); setParams(n, { replace: true }); };
   const ponerEtapa = (e: string) => { const n = new URLSearchParams(params); if (e) n.set("etapa", e); else n.delete("etapa"); setParams(n, { replace: true }); };
 
   const lista = (data ?? []).filter((c) =>
@@ -75,9 +76,20 @@ export default function Clientes() {
           </button>
         ))}
       </div>
-      {(activos.some((f) => f.param !== "etapa") || pendientes || olvidados) && (
+      <div>
+        <p className="mb-1 text-xs font-semibold text-muted-foreground">Procedencia</p>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {["", ...PROCEDENCIAS].map((p) => (
+            <button key={p || "todas"} onClick={() => ponerProc(p)}
+              className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${(params.get("procedencia") ?? "") === p ? "border-gold bg-gold text-gold-foreground" : "bg-card"}`}>
+              {p || "Todas"}{p && data ? ` (${data.filter((c) => (c.procedencia ?? "").trim() === p).length})` : ""}
+            </button>
+          ))}
+        </div>
+      </div>
+      {(activos.some((f) => f.param !== "etapa" && f.param !== "procedencia") || pendientes || olvidados) && (
         <div className="flex flex-wrap gap-2">
-          {activos.filter((f) => f.param !== "etapa").map((f) => (
+          {activos.filter((f) => f.param !== "etapa" && f.param !== "procedencia").map((f) => (
             <button key={f.param} onClick={() => quitar(f.param)} className="flex h-9 items-center gap-1 rounded-full bg-gold px-3 text-sm font-medium text-gold-foreground">
               {f.titulo}: {params.get(f.param)} <X className="h-4 w-4" />
             </button>

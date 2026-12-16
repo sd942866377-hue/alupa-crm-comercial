@@ -5,17 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { colorEstado, DISTRITOS, ESTADO_INICIAL, ESTADOS, normalizarTelefono, telefonoValido, TIPOS_CLIENTE } from "@/lib/crm";
+import { colorEstado, DISTRITOS, ESTADO_INICIAL, ESTADOS, normalizarTelefono, PROCEDENCIAS, telefonoValido, TIPOS_CLIENTE } from "@/lib/crm";
 import { MapaSelector } from "./MapaSelector";
 import type { Cliente } from "./data";
 
-type SoloLectura = "id" | "created_at" | "estado_llamada" | "proxima_accion" | "procedencia" | "seguimiento" | "resultado"
+type SoloLectura = "id" | "created_at" | "estado_llamada" | "proxima_accion" | "seguimiento" | "resultado"
   | "whatsapp_enviado" | "fecha_recoleccion" | "fecha_visita" | "fecha_llamada" | "ultima_llamada" | "fecha_cierre" | "fotos" | "monto_cotizacion" | "estado_cotizacion";
 export type ClienteInput = Omit<Cliente, SoloLectura>;
 
 const VACIO: ClienteInput = {
   nombre_apellido: "", telefono: "", correo: null, direccion: null, distrito: null,
-  tipo: "Casa", estado: ESTADO_INICIAL, latitud: null, longitud: null, observaciones: null, maps_url: null,
+  tipo: "Casa", estado: ESTADO_INICIAL, procedencia: "Campo", latitud: null, longitud: null, observaciones: null, maps_url: null,
 };
 
 const conActual = (lista: readonly string[], actual: string | null) =>
@@ -28,8 +28,8 @@ export function ClienteForm({ inicial, guardando, textoBoton, onSubmit }: {
 }) {
   const [v, setV] = useState<ClienteInput>(() => {
     if (!inicial) return VACIO;
-    const { nombre_apellido, telefono, correo, direccion, distrito, tipo, estado, observaciones, maps_url, latitud, longitud } = inicial;
-    return { nombre_apellido, telefono, correo, direccion, distrito, tipo, estado, observaciones, maps_url, latitud, longitud };
+    const { nombre_apellido, telefono, correo, direccion, distrito, tipo, estado, procedencia, observaciones, maps_url, latitud, longitud } = inicial;
+    return { nombre_apellido, telefono, correo, direccion, distrito, tipo, estado, procedencia, observaciones, maps_url, latitud, longitud };
   });
   const [ubicando, setUbicando] = useState(false);
   const set = <K extends keyof ClienteInput>(k: K, val: ClienteInput[K]) => setV((p) => ({ ...p, [k]: val }));
@@ -68,6 +68,18 @@ export function ClienteForm({ inicial, guardando, textoBoton, onSubmit }: {
       <div className="space-y-2">
         <Label htmlFor="correo">Correo</Label>
         <Input id="correo" type="email" className="h-12 text-base" {...txt("correo")} />
+      </div>
+      <div className="space-y-2">
+        <Label>Procedencia del contacto</Label>
+        <div className="grid grid-cols-3 gap-2">
+          {PROCEDENCIAS.map((p) => (
+            <button key={p} type="button" onClick={() => set("procedencia", p)}
+              className={`h-11 rounded-lg border text-sm font-medium ${v.procedencia === p ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{p}</button>
+          ))}
+        </div>
+        {v.procedencia && !(PROCEDENCIAS as readonly string[]).includes(v.procedencia) && (
+          <p className="text-xs text-muted-foreground">En tu Airtable dice "{v.procedencia}". Elige una de arriba para cambiarla.</p>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">

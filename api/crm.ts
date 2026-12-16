@@ -43,6 +43,22 @@ const C = {
   nota: "fldDNWNNyIARiVi81",
   resultado: "fldM0bI2aEY2IHP2s",
 };
+// Procedencias que usa Henry. "Call center" se guarda en la opción que ya existe ("Call Center").
+const PROCEDENCIAS = ["Call center", "Call alianza", "Campo", "Referido", "Datos"];
+const PROC_ESCRIBIR: Record<string, string> = { "Call center": "Call Center" };
+function procedencia(sel: string | null, lead: string | null): string | null {
+  const canon = (v: string | null) => {
+    const t = (v ?? "").trim().toLowerCase();
+    if (!t) return null;
+    if (t === "call center") return "Call center";
+    if (t === "call alianza") return "Call alianza";
+    if (t === "campo" || t === "visita campo" || t === "visita en frío" || t === "visita en frio") return "Campo";
+    if (t === "referido") return "Referido";
+    if (t === "datos") return "Datos";
+    return null;
+  };
+  return canon(lead) ?? canon(sel) ?? (sel?.trim() || null) ?? (lead?.trim() || null);
+}
 const RESULTADOS = ["Hecha", "No estaba", "Reprogramada", "Cancelada"];
 
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
@@ -129,7 +145,7 @@ function aCliente(r: any) {
     latitud: c ? c[0] : null,
     longitud: c ? c[1] : null,
     proxima_accion: f[F.proximaAccion] ?? null,
-    procedencia: nom(f[F.procedencia]) ?? f[F.procedenciaLead] ?? null,
+    procedencia: procedencia(nom(f[F.procedencia]), f[F.procedenciaLead] ?? null),
     seguimiento: nom(f[F.seguimiento]),
     resultado: nom(f[F.resultado]),
     whatsapp_enviado: !!f[F.waEnviado],
@@ -175,6 +191,8 @@ function campos(v: any) {
     [F.etapa]: opc(v.estado),
     [F.observacion]: txt(v.observaciones),
   };
+  // Solo se guarda si es una de tus procedencias; así no se tocan los valores antiguos.
+  if (PROCEDENCIAS.includes(v.procedencia)) out[F.procedencia] = PROC_ESCRIBIR[v.procedencia] ?? v.procedencia;
   if (/^9\d{8}$/.test(tel)) out[F.whatsapp] = `https://wa.me/51${tel}`;
   const lat = Number(v.latitud), lng = Number(v.longitud);
   if (v.latitud != null && v.longitud != null && Number.isFinite(lat) && Number.isFinite(lng)) {

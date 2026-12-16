@@ -80,6 +80,7 @@ export default function Ficha() {
           <EstadoBadge estado={c.estado} />
         </div>
         <p className="text-muted-foreground">{[c.tipo, c.distrito].filter(Boolean).join(" · ")}</p>
+        <p className="mt-1 text-sm"><span className="text-muted-foreground">Procedencia: </span><span className="font-semibold">{c.procedencia?.trim() || "Sin procedencia (elígela en Editar)"}</span></p>
       </div>
       <div className="grid grid-cols-3 gap-2">
         <a href={`tel:${tel}`} className={`${grande} bg-primary text-primary-foreground`}><Phone className="h-6 w-6" />Llamar</a>
@@ -104,7 +105,6 @@ export default function Ficha() {
           <Dato label="Estado de llamada" valor={c.estado_llamada?.trim() || null} />
           <Dato label="Seguimiento" valor={c.seguimiento?.trim() || null} />
           <Dato label="Resultado último contacto" valor={c.resultado?.trim() || null} />
-          <Dato label="Procedencia" valor={c.procedencia?.trim() || null} />
           <Dato label="Próxima acción" valor={c.proxima_accion ? fechaCorta(c.proxima_accion) : null} />
           <Dato label="Última llamada" valor={c.ultima_llamada ? fechaHoraLima(c.ultima_llamada) : null} />
           <Dato label="Fecha de llamada" valor={c.fecha_llamada ? fechaCorta(c.fecha_llamada) : null} />
