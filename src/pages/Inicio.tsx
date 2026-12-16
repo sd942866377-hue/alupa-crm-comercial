@@ -1,21 +1,61 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { clientesQuery, contactosRangoQuery } from "@/components/crm/data";
 import { colorEstado, diaLima, fechaCorta, horaLima, mensajeError, mesLima, rangoDia, rangoMes } from "@/lib/crm";
 import { actividades, CERRADOS, contar } from "@/lib/actividad";
 import { CalendarioMes } from "@/components/crm/CalendarioMes";
 
-function Tarjeta({ titulo, valor, destacada, to }: { titulo: string; valor: number | string; destacada?: boolean; to?: string }) {
-  const cls = `block rounded-2xl p-4 shadow-sm ${destacada ? "bg-primary text-primary-foreground" : "bg-card"}`;
+function Tarjeta({ titulo, valor, destacada, to, onClick, abierta }: {
+  titulo: string; valor: number | string; destacada?: boolean; to?: string; onClick?: () => void; abierta?: boolean;
+}) {
+  const cls = `block w-full rounded-2xl p-4 text-left shadow-sm ${destacada ? "bg-primary text-primary-foreground" : "bg-card"} ${abierta ? "ring-2 ring-gold" : ""}`;
   const cuerpo = (
     <>
       <div className={`text-4xl font-bold ${destacada ? "text-gold" : "text-primary"}`}>{valor}</div>
-      <div className={`mt-1 text-sm ${destacada ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{titulo}</div>
+      <div className={`mt-1 flex items-center justify-between gap-1 text-sm ${destacada ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+        <span>{titulo}</span>
+        {onClick && <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${abierta ? "rotate-180" : ""}`} />}
+      </div>
     </>
   );
+  if (onClick) return <button type="button" onClick={onClick} aria-expanded={abierta} className={cls}>{cuerpo}</button>;
   return to ? <Link to={to} className={cls}>{cuerpo}</Link> : <div className={cls}>{cuerpo}</div>;
+}
+
+type Fila = { key: string; id: string; nombre: string; detalle: string; lado: string };
+
+function Desplegable({ titulo, filas, onCerrar }: { titulo: string; filas: Fila[]; onCerrar: () => void }) {
+  const [cuantos, setCuantos] = useState(15);
+  return (
+    <section className="rounded-2xl border-2 border-gold bg-card p-4 shadow-sm">
+      <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <h2 className="truncate font-semibold">{titulo} ({filas.length})</h2>
+        <button type="button" onClick={onCerrar} className="text-sm font-semibold text-primary">Cerrar</button>
+      </div>
+      {filas.length === 0 && <p className="text-sm text-muted-foreground">No hay nada en este mes.</p>}
+      <ul className="divide-y">
+        {filas.slice(0, cuantos).map((f) => (
+          <li key={f.key}>
+            <Link to={`/clientes/${f.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2">
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{f.nombre}</span>
+                <span className="text-xs text-muted-foreground">{f.detalle}</span>
+              </span>
+              <span className="text-sm font-semibold text-primary">{f.lado}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {filas.length > cuantos && (
+        <button type="button" onClick={() => setCuantos(cuantos + 15)}
+          className="mt-2 w-full rounded-lg bg-muted py-2 text-sm font-semibold text-primary">
+          Ver 15 más (quedan {filas.length - cuantos})
+        </button>
+      )}
+    </section>
+  );
 }
 
 function Desglose({ titulo, filas, param, color, max = 99 }: {
@@ -57,7 +97,11 @@ export default function Inicio() {
   const act = actividades(lista, [...(contactosMes.data ?? []), ...(contactosHoy.data ?? [])]);
   const actMes = act.filter((a) => a.dia.slice(0, 7) === mes);
   const actHoy = act.filter((a) => a.dia === hoy).sort((a, b) => ((a.hora ?? "") < (b.hora ?? "") ? 1 : -1));
-  const nuevosMes = lista.filter((c) => (c.fecha_recoleccion?.slice(0, 7) ?? mesLima(c.created_at)) === mes).length;
+  const fechaAlta = (c: (typeof lista)[number]) => c.fecha_recoleccion?.slice(0, 10) ?? diaLima(c.created_at);
+  const nuevosLista = lista.filter((c) => fechaAlta(c).slice(0, 7) === mes).sort((a, b) => (fechaAlta(a) < fechaAlta(b) ? 1 : -1));
+  const nuevosMes = nuevosLista.length;
+  const [abierto, setAbierto] = useState<"contactos" | "nuevos" | null>(null);
+  const alternar = (k: "contactos" | "nuevos") => setAbierto(abierto === k ? null : k);
   const pendientes = lista
     .filter((c) => c.proxima_accion && c.proxima_accion.slice(0, 10) <= hoy && !CERRADOS.includes((c.estado ?? "").trim()))
     .sort((a, b) => (a.proxima_accion! < b.proxima_accion! ? 1 : -1));
@@ -78,9 +122,26 @@ export default function Inicio() {
       <div className="grid grid-cols-2 gap-3">
         <Tarjeta titulo="Clientes en tu base" valor={cargando ?? lista.length} destacada to="/clientes" />
         <Tarjeta titulo="Contactos de hoy" valor={cargando ?? actHoy.length} destacada />
-        <Tarjeta titulo={esMesActual ? "Contactos del mes" : `Contactos · ${nombreMes}`} valor={cargando ?? actMes.length} />
-        <Tarjeta titulo={esMesActual ? "Clientes nuevos del mes" : `Nuevos · ${nombreMes}`} valor={cargando ?? nuevosMes} />
+        <Tarjeta titulo={esMesActual ? "Contactos del mes" : `Contactos · ${nombreMes}`} valor={cargando ?? actMes.length}
+          onClick={() => alternar("contactos")} abierta={abierto === "contactos"} />
+        <Tarjeta titulo={esMesActual ? "Clientes nuevos del mes" : `Nuevos · ${nombreMes}`} valor={cargando ?? nuevosMes}
+          onClick={() => alternar("nuevos")} abierta={abierto === "nuevos"} />
       </div>
+
+      {abierto === "contactos" && (
+        <Desplegable key={`c${mes}`} titulo={`Contactos de ${nombreMes}`} onCerrar={() => setAbierto(null)}
+          filas={[...actMes].sort((a, b) => ((a.hora ?? a.dia) < (b.hora ?? b.dia) ? 1 : -1)).map((a) => ({
+            key: `${a.cliente_id}|${a.dia}|${a.tipo}`, id: a.cliente_id, nombre: nombres.get(a.cliente_id) ?? "Cliente",
+            detalle: a.tipo, lado: `${fechaCorta(a.dia)}${a.hora ? ` ${horaLima(a.hora)}` : ""}`,
+          }))} />
+      )}
+      {abierto === "nuevos" && (
+        <Desplegable key={`n${mes}`} titulo={`Clientes nuevos de ${nombreMes}`} onCerrar={() => setAbierto(null)}
+          filas={nuevosLista.map((c) => ({
+            key: c.id, id: c.id, nombre: c.nombre_apellido,
+            detalle: [c.estado?.trim(), c.distrito].filter(Boolean).join(" · ") || "Sin etapa", lado: fechaCorta(fechaAlta(c)),
+          }))} />
+      )}
 
       {pendientes.length > 0 && (
         <section className="rounded-2xl border-2 border-gold bg-card p-4 shadow-sm">
