@@ -26,6 +26,8 @@ export type Cliente = {
   ultima_llamada: string | null;
   fecha_cierre: string | null;
   fotos: Foto[];
+  monto_cotizacion: number | null;
+  estado_cotizacion: string | null;
   created_at: string;
 };
 export type Foto = { id: string; url: string; mini: string; nombre: string };

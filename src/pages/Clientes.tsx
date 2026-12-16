@@ -16,6 +16,7 @@ const FILTROS: { param: string; titulo: string; valor: (c: Cliente) => string }[
   { param: "llamada", titulo: "Llamada", valor: (c) => val(c.estado_llamada, "Sin estado") },
   { param: "distrito", titulo: "Distrito", valor: (c) => val(c.distrito, "Sin distrito") },
   { param: "procedencia", titulo: "Procedencia", valor: (c) => val(c.procedencia, "Sin procedencia") },
+  { param: "cotizacion", titulo: "Cotización", valor: (c) => val(c.estado_cotizacion, "Sin cotización") },
 ];
 
 const POR_PAGINA = 15;

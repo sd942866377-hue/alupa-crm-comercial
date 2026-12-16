@@ -7,6 +7,8 @@ export const ESTADOS = [
 export const ESTADO_INICIAL = "Visitado";
 export const TIPOS_CLIENTE = ["Casa", "Negocio", "Departamento", "Colegio", "Otro"] as const;
 export const TIPOS_CONTACTO = ["Visita", "Llamada", "WhatsApp"] as const;
+export const ESTADOS_COTIZACION = ["Por enviar", "Enviada", "Negociando", "Aceptada", "Rechazada"] as const;
+export const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const RESULTADOS_VISITA = ["Hecha", "No estaba", "Reprogramada", "Cancelada"] as const;
 export const colorResultado = (r: string | null) =>
   r === "Hecha" ? "var(--estado-cliente)" : r === "No estaba" ? "oklch(0.68 0.15 55)" : r === "Reprogramada" ? "oklch(0.75 0.14 85)" : r === "Cancelada" ? "var(--estado-no)" : "var(--muted-foreground)";

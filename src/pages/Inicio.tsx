@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { clientesQuery, contactosRangoQuery } from "@/components/crm/data";
-import { colorEstado, diaLima, fechaCorta, horaLima, mensajeError, mesLima, rangoDia, rangoMes } from "@/lib/crm";
+import { colorEstado, soles, diaLima, fechaCorta, horaLima, mensajeError, mesLima, rangoDia, rangoMes } from "@/lib/crm";
 import { actividades, CERRADOS, contar } from "@/lib/actividad";
 import { CalendarioMes } from "@/components/crm/CalendarioMes";
 
@@ -186,6 +186,8 @@ export default function Inicio() {
           <Desglose titulo="Por etapa comercial" param="etapa" filas={contar(lista, (c) => c.estado, "Sin etapa")} color={colorEstado} />
           <Desglose titulo="Por estado de llamada" param="llamada" filas={contar(lista, (c) => c.estado_llamada, "Sin estado")} />
           <Desglose titulo="Por distrito" param="distrito" filas={contar(lista, (c) => c.distrito, "Sin distrito")} max={10} />
+          <Desglose titulo={`Cotizaciones · abiertas ${soles(lista.filter((c) => ["Enviada", "Negociando"].includes(c.estado_cotizacion ?? "")).reduce((t, c) => t + (c.monto_cotizacion ?? 0), 0))}`}
+            param="cotizacion" filas={contar(lista.filter((c) => c.estado_cotizacion), (c) => c.estado_cotizacion)} />
           <Desglose titulo="Por procedencia" param="procedencia" filas={contar(lista, (c) => c.procedencia, "Sin procedencia")} />
         </>
       )}

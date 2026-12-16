@@ -31,7 +31,10 @@ const F = {
   fechaRecoleccion: "fldzlGfK7FQDwbxKq",
   fechaCierre: "fldi96aj0Qg16WcSu",
   fotos: "fldnpONFiyHKApeLs",
+  montoCot: "fldIpEOJJlNRdt2kl",
+  estadoCot: "fld6GXcdnr9wdRkEV",
 };
+const ESTADOS_COT = ["Por enviar", "Enviada", "Negociando", "Aceptada", "Rechazada"];
 const C = {
   resumen: "fldVPyNY68Xi9VCad",
   cliente: "fld4SrvGMZxCEPuWk",
@@ -135,6 +138,8 @@ function aCliente(r: any) {
     fecha_llamada: f[F.fechaLlamada] ?? null,
     ultima_llamada: f[F.ultimaLlamada] ?? null,
     fecha_cierre: f[F.fechaCierre] ?? null,
+    monto_cotizacion: typeof f[F.montoCot] === "number" ? f[F.montoCot] : null,
+    estado_cotizacion: nom(f[F.estadoCot]),
     fotos: (f[F.fotos] ?? []).map((a: any) => ({ id: a.id, url: a.url, mini: a.thumbnails?.large?.url ?? a.url, nombre: a.filename ?? "foto" })),
     created_at: r.createdTime,
   };
@@ -288,6 +293,15 @@ export default async function handler(req: any, res: any) {
         const fecha = String(body.fecha ?? "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new HttpError(400, "Fecha no válida");
         await at(`${T_CLI}/${id}`, { method: "PATCH", body: { fields: { [F.proximaAccion]: fecha } } });
+        return res.status(200).json({ ok: true });
+      }
+      case "cotizacion": {
+        if (req.method !== "PATCH") throw new HttpError(405, "Método no permitido");
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        const monto = body.monto === null || body.monto === "" || body.monto === undefined ? null : Number(body.monto);
+        if (monto !== null && (!Number.isFinite(monto) || monto < 0 || monto > 10_000_000)) throw new HttpError(400, "Monto no válido");
+        const estado = ESTADOS_COT.includes(body.estado) ? body.estado : null;
+        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { fields: { [F.montoCot]: monto === null ? null : Math.round(monto * 100) / 100, [F.estadoCot]: estado } } });
         return res.status(200).json({ ok: true });
       }
       case "foto_subir": {
