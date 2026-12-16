@@ -56,7 +56,7 @@ export function CalendarioMes({ mes, hoy, actividades, agendados, nombres, dia, 
           className="flex h-10 w-10 items-center justify-center rounded-full bg-muted active:bg-muted/60">
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <h2 className="truncate text-center font-semibold capitalize">{titulo}</h2>
+        <h2 className="truncate text-center font-semibold capitalize">📅 {titulo}</h2>
         <button type="button" aria-label="Mes siguiente" onClick={() => onMes(moverMes(mes, 1))}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-muted active:bg-muted/60">
           <ChevronRight className="h-5 w-5" />
@@ -94,7 +94,7 @@ export function CalendarioMes({ mes, hoy, actividades, agendados, nombres, dia, 
           {listaDia.length === 0 && agendaDia.length === 0 && <p className="text-sm text-muted-foreground">Ese día no hay contactos ni clientes agendados.</p>}
           {agendaDia.length > 0 && (
             <>
-              <p className="mb-1 text-xs font-semibold text-destructive">Agendados ({agendaDia.length})</p>
+              <p className="mb-1 text-xs font-semibold text-destructive">⏰ Agendados ({agendaDia.length})</p>
               <ul className="mb-2 divide-y">
                 {agendaDia.map((c) => (
                   <li key={`ag${c.id}`}>
@@ -112,7 +112,7 @@ export function CalendarioMes({ mes, hoy, actividades, agendados, nombres, dia, 
           )}
           {listaDia.length > 0 && (
             <>
-              <p className="mb-1 text-xs font-semibold text-primary">Contactos ({listaDia.length})</p>
+              <p className="mb-1 text-xs font-semibold text-primary">📞 Contactos ({listaDia.length})</p>
               <ul className="divide-y">
                 {listaDia.map((a) => (
                   <li key={`${a.cliente_id}${a.tipo}`}>

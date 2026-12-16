@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Cliente } from "@/components/crm/data";
 import { ESTADOS_COTIZACION, mensajeError, soles } from "@/lib/crm";
+import { eCot } from "@/lib/emojis";
 
 export function Cotizacion({ c }: { c: Cliente }) {
   const qc = useQueryClient();
@@ -29,9 +30,9 @@ export function Cotizacion({ c }: { c: Cliente }) {
     <section className="rounded-2xl bg-card p-4 shadow-sm">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-semibold"><FileText className="h-5 w-5 text-primary" />Cotización</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><FileText className="h-5 w-5 text-primary" />💰 Cotización</h2>
           <p className="text-sm text-muted-foreground">
-            {hay ? [c.monto_cotizacion != null ? soles(c.monto_cotizacion) : null, c.estado_cotizacion].filter(Boolean).join(" · ") : "Sin cotización"}
+            {hay ? [c.monto_cotizacion != null ? soles(c.monto_cotizacion) : null, c.estado_cotizacion ? `${eCot(c.estado_cotizacion)} ${c.estado_cotizacion}` : null].filter(Boolean).join(" · ") : "Sin cotización"}
           </p>
         </div>
         <Button variant="outline" className="h-11" onClick={() => setEditando((x) => !x)}>{editando ? "Cerrar" : hay ? "Cambiar" : "Agregar"}</Button>
@@ -44,7 +45,7 @@ export function Cotizacion({ c }: { c: Cliente }) {
           <div className="grid grid-cols-2 gap-2">
             {ESTADOS_COTIZACION.map((e) => (
               <button key={e} type="button" onClick={() => setEstado(e)}
-                className={`h-11 rounded-lg border text-sm font-medium ${estado === e ? "border-primary bg-primary text-primary-foreground" : ""}`}>{e}</button>
+                className={`h-11 rounded-lg border text-sm font-medium ${estado === e ? "border-primary bg-primary text-primary-foreground" : ""}`}>{eCot(e)} {e}</button>
             ))}
           </div>
           <Button className="h-12 w-full text-base" disabled={guardar.isPending} onClick={() => guardar.mutate()}>

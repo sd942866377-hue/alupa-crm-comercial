@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { colorEstado, DISTRITOS, ESTADO_INICIAL, ESTADOS, normalizarTelefono, PROCEDENCIAS, telefonoValido, TIPOS_CLIENTE } from "@/lib/crm";
 import { MapaSelector } from "./MapaSelector";
 import type { Cliente } from "./data";
+import { eProc } from "@/lib/emojis";
 
 type SoloLectura = "id" | "created_at" | "estado_llamada" | "proxima_accion" | "seguimiento" | "resultado"
   | "whatsapp_enviado" | "fecha_recoleccion" | "fecha_visita" | "fecha_llamada" | "ultima_llamada" | "fecha_cierre" | "fotos" | "monto_cotizacion" | "estado_cotizacion";
@@ -70,11 +71,11 @@ export function ClienteForm({ inicial, guardando, textoBoton, onSubmit }: {
         <Input id="correo" type="email" className="h-12 text-base" {...txt("correo")} />
       </div>
       <div className="space-y-2">
-        <Label>Procedencia del contacto</Label>
+        <Label>🧭 Procedencia del contacto</Label>
         <div className="grid grid-cols-3 gap-2">
           {PROCEDENCIAS.map((p) => (
             <button key={p} type="button" onClick={() => set("procedencia", p)}
-              className={`min-h-11 rounded-lg border px-1 py-1 text-sm font-medium leading-tight ${v.procedencia === p ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{p}</button>
+              className={`min-h-11 rounded-lg border px-1 py-1 text-sm font-medium leading-tight ${v.procedencia === p ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{eProc(p)} {p}</button>
           ))}
         </div>
         {v.procedencia && !(PROCEDENCIAS as readonly string[]).includes(v.procedencia) && (

@@ -7,6 +7,7 @@ import { EstadoBadge } from "@/components/crm/EstadoBadge";
 import { clientesQuery, type Cliente } from "@/components/crm/data";
 import { colorEstado, diaLima, ESTADOS, mensajeError, PROCEDENCIAS } from "@/lib/crm";
 import { CERRADOS, esOlvidado, ultimoContacto } from "@/lib/actividad";
+import { eProc } from "@/lib/emojis";
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const val = (v: string | null, vacio: string) => (v ?? "").trim() || vacio;
@@ -63,7 +64,7 @@ export default function Clientes() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Clientes</h1>
+      <h1 className="text-2xl font-bold">👥 Clientes</h1>
       <div className="relative">
         <Search className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" />
         <Input aria-label="Buscar" placeholder="Buscar nombre, teléfono, distrito u observación" className="h-12 pl-10 text-base" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -77,12 +78,12 @@ export default function Clientes() {
         ))}
       </div>
       <div>
-        <p className="mb-1 text-xs font-semibold text-muted-foreground">Procedencia</p>
+        <p className="mb-1 text-xs font-semibold text-muted-foreground">🧭 Procedencia</p>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {["", ...PROCEDENCIAS].map((p) => (
             <button key={p || "todas"} onClick={() => ponerProc(p)}
               className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${(params.get("procedencia") ?? "") === p ? "border-gold bg-gold text-gold-foreground" : "bg-card"}`}>
-              {p || "Todas"}{p && data ? ` (${data.filter((c) => (c.procedencia ?? "").trim() === p).length})` : ""}
+              {p ? `${eProc(p)} ${p}` : "Todas"}{p && data ? ` (${data.filter((c) => (c.procedencia ?? "").trim() === p).length})` : ""}
             </button>
           ))}
         </div>
@@ -96,7 +97,7 @@ export default function Clientes() {
           ))}
           {olvidados && (
             <button onClick={() => quitar("olvidados")} className="flex h-9 items-center gap-1 rounded-full bg-gold px-3 text-sm font-medium text-gold-foreground">
-              Olvidados (más de 30 días) <X className="h-4 w-4" />
+              😴 Olvidados (más de 30 días) <X className="h-4 w-4" />
             </button>
           )}
           {pendientes && (

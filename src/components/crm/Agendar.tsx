@@ -38,9 +38,9 @@ export function Agendar({ c }: { c: Cliente }) {
     <section className="rounded-2xl bg-card p-4 shadow-sm">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 font-semibold"><AlarmClock className="h-5 w-5 text-primary" />Agendar con aviso</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><AlarmClock className="h-5 w-5 text-primary" />⏰ Agendar con aviso</h2>
           <p className="text-sm text-muted-foreground">
-            {c.proxima_accion ? `Agendado para el ${fechaCorta(c.proxima_accion)}` : "Sin fecha agendada"}
+            {c.proxima_accion ? `📅 Agendado para el ${fechaCorta(c.proxima_accion)}` : "Sin fecha agendada"}
           </p>
         </div>
         <Button variant="outline" className="h-11" onClick={() => setAbierto((x) => !x)}>{abierto ? "Cerrar" : "Agendar"}</Button>
@@ -50,7 +50,7 @@ export function Agendar({ c }: { c: Cliente }) {
           <div className="grid grid-cols-2 gap-2">
             {["Visita", "Llamada"].map((t) => (
               <button key={t} type="button" onClick={() => setTipo(t)}
-                className={`h-11 rounded-lg border font-medium ${tipo === t ? "border-primary bg-primary text-primary-foreground" : ""}`}>{t}</button>
+                className={`h-11 rounded-lg border font-medium ${tipo === t ? "border-primary bg-primary text-primary-foreground" : ""}`}>{t === "Visita" ? "🏠" : "📞"} {t}</button>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-2">

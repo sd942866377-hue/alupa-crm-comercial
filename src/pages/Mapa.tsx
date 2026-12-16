@@ -49,7 +49,7 @@ export default function Mapa() {
 
   return (
     <div className="space-y-3">
-      <h1 className="text-2xl font-bold">Mapa de clientes</h1>
+      <h1 className="text-2xl font-bold">🗺️ Mapa de clientes</h1>
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
         {ESTADOS.filter((e) => data?.some((c) => c.estado === e)).map((e) => <span key={e} className="flex items-center gap-1"><span className="h-3 w-3 rounded-full" style={{ background: colorEstado(e) }} />{e.trim()}</span>)}
       </div>

@@ -52,7 +52,7 @@ export function Fotos({ clienteId, fotos }: { clienteId: string; fotos: Foto[] }
   return (
     <section className="space-y-3 rounded-2xl bg-card p-4 shadow-sm">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <h2 className="flex items-center gap-2 font-semibold"><Camera className="h-5 w-5 text-primary" />Fotos ({fotos.length})</h2>
+        <h2 className="flex items-center gap-2 font-semibold"><Camera className="h-5 w-5 text-primary" />📸 Fotos ({fotos.length})</h2>
         <Button variant="outline" className="h-11" disabled={subir.isPending} onClick={() => entrada.current?.click()}>
           <ImagePlus className="h-5 w-5" />{subir.isPending ? "Subiendo…" : "Agregar"}
         </Button>

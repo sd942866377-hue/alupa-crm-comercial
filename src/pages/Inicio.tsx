@@ -6,6 +6,7 @@ import { clientesQuery, contactosRangoQuery } from "@/components/crm/data";
 import { colorEstado, PROCEDENCIAS, soles, diaLima, fechaCorta, horaLima, mensajeError, mesLima, rangoDia, rangoMes } from "@/lib/crm";
 import { actividades, CERRADOS, contar, esOlvidado } from "@/lib/actividad";
 import { CalendarioMes } from "@/components/crm/CalendarioMes";
+import { eProc, eTipo } from "@/lib/emojis";
 
 function Tarjeta({ titulo, valor, destacada, to, onClick, abierta }: {
   titulo: string; valor: number | string; destacada?: boolean; to?: string; onClick?: () => void; abierta?: boolean;
@@ -122,29 +123,29 @@ export default function Inicio() {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <h1 className="truncate text-2xl font-bold">Resumen</h1>
+        <h1 className="truncate text-2xl font-bold">📊 Resumen</h1>
         <input type="month" aria-label="Mes" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)}
           className="h-11 rounded-lg border bg-card px-3 text-base" />
       </div>
       {clientes.error && <p className="rounded-xl bg-card p-4 text-destructive">{mensajeError(clientes.error)}</p>}
       <div className="grid grid-cols-2 gap-3">
-        <Tarjeta titulo="Clientes en tu base" valor={cargando ?? lista.length} destacada to="/clientes" />
-        <Tarjeta titulo="Contactos de hoy" valor={cargando ?? actHoy.length} destacada />
-        <Tarjeta titulo={esMesActual ? "Contactos del mes" : `Contactos · ${nombreMes}`} valor={cargando ?? actMes.length}
+        <Tarjeta titulo="👥 Clientes en tu base" valor={cargando ?? lista.length} destacada to="/clientes" />
+        <Tarjeta titulo="📍 Contactos de hoy" valor={cargando ?? actHoy.length} destacada />
+        <Tarjeta titulo={esMesActual ? "📞 Contactos del mes" : `📞 Contactos · ${nombreMes}`} valor={cargando ?? actMes.length}
           onClick={() => alternar("contactos")} abierta={abierto === "contactos"} />
-        <Tarjeta titulo={esMesActual ? "Clientes nuevos del mes" : `Nuevos · ${nombreMes}`} valor={cargando ?? nuevosMes}
+        <Tarjeta titulo={esMesActual ? "🆕 Clientes nuevos del mes" : `🆕 Nuevos · ${nombreMes}`} valor={cargando ?? nuevosMes}
           onClick={() => alternar("nuevos")} abierta={abierto === "nuevos"} />
       </div>
 
       {abierto === "contactos" && (
-        <Desplegable key={`c${mes}`} titulo={`Contactos de ${nombreMes}`} onCerrar={() => setAbierto(null)}
+        <Desplegable key={`c${mes}`} titulo={`📞 Contactos de ${nombreMes}`} onCerrar={() => setAbierto(null)}
           filas={[...actMes].sort((a, b) => ((a.hora ?? a.dia) < (b.hora ?? b.dia) ? 1 : -1)).map((a) => ({
             key: `${a.cliente_id}|${a.dia}|${a.tipo}`, id: a.cliente_id, nombre: nombres.get(a.cliente_id) ?? "Cliente",
-            detalle: a.tipo, lado: `${fechaCorta(a.dia)}${a.hora ? ` ${horaLima(a.hora)}` : ""}`,
+            detalle: `${eTipo(a.tipo)} ${a.tipo}`, lado: `${fechaCorta(a.dia)}${a.hora ? ` ${horaLima(a.hora)}` : ""}`,
           }))} />
       )}
       {abierto === "nuevos" && (
-        <Desplegable key={`n${mes}`} titulo={`Clientes nuevos de ${nombreMes}`} onCerrar={() => setAbierto(null)}
+        <Desplegable key={`n${mes}`} titulo={`🆕 Clientes nuevos de ${nombreMes}`} onCerrar={() => setAbierto(null)}
           filas={nuevosLista.map((c) => ({
             key: c.id, id: c.id, nombre: c.nombre_apellido,
             detalle: [c.estado?.trim(), c.distrito].filter(Boolean).join(" · ") || "Sin etapa", lado: fechaCorta(fechaAlta(c)),
@@ -153,7 +154,7 @@ export default function Inicio() {
 
       {pendientes.length > 0 && (
         <section className="rounded-2xl border-2 border-gold bg-card p-4 shadow-sm">
-          <h2 className="mb-2 font-semibold">Por hacer hoy o atrasados ({pendientes.length})</h2>
+          <h2 className="mb-2 font-semibold">⏰ Por hacer hoy o atrasados ({pendientes.length})</h2>
           <ul className="divide-y">
             {pendientes.slice(0, 8).map((c) => (
               <li key={c.id}>
@@ -172,14 +173,14 @@ export default function Inicio() {
       )}
 
       <section className="rounded-2xl bg-card p-4 shadow-sm">
-        <h2 className="mb-3 font-semibold capitalize">Procedencia · {nombreMes}</h2>
+        <h2 className="mb-3 font-semibold capitalize">🧭 Procedencia · {nombreMes}</h2>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-1 text-sm">
           <span className="text-xs text-muted-foreground">Procedencia</span>
           <span className="text-right text-xs text-muted-foreground">Nuevos</span>
           <span className="text-right text-xs text-muted-foreground">Contactos</span>
           {tablaProc.map(([k, v]) => (
             <Link key={k} to={`/clientes?procedencia=${encodeURIComponent(k)}`} className="contents">
-              <span className="truncate py-1.5 font-medium">{k}</span>
+              <span className="truncate py-1.5 font-medium">{eProc(k)} {k}</span>
               <span className="py-1.5 text-right font-semibold text-primary">{v.nuevos}</span>
               <span className="py-1.5 text-right font-semibold text-primary">{v.contactos}</span>
             </Link>
@@ -191,7 +192,7 @@ export default function Inicio() {
       {olvidados.length > 0 && (
         <Link to="/clientes?olvidados=1" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border-2 border-destructive/40 bg-card p-4 shadow-sm">
           <span className="min-w-0">
-            <span className="block font-semibold">Clientes olvidados ({olvidados.length})</span>
+            <span className="block font-semibold">😴 Clientes olvidados ({olvidados.length})</span>
             <span className="text-sm text-muted-foreground">Sin contacto hace más de 30 días y sin fecha agendada</span>
           </span>
           <ChevronRight className="h-5 w-5 text-muted-foreground" />
@@ -202,14 +203,14 @@ export default function Inicio() {
         dia={dia} onDia={setDia} onMes={setMes} titulo={nombreMes} />
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Contactos de hoy</h2>
+        <h2 className="font-semibold">📍 Contactos de hoy</h2>
         {!clientes.isLoading && actHoy.length === 0 && <p className="rounded-xl bg-card p-4 text-muted-foreground">Aún no hay contactos hoy.</p>}
         {actHoy.map((a) => (
           <Link key={`${a.cliente_id}${a.tipo}`} to={`/clientes/${a.cliente_id}`}
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-card p-4 shadow-sm">
             <span className="min-w-0">
               <span className="block truncate font-medium">{nombres.get(a.cliente_id) ?? "Cliente"}</span>
-              <span className="text-sm text-muted-foreground">{a.tipo}</span>
+              <span className="text-sm text-muted-foreground">{eTipo(a.tipo)} {a.tipo}</span>
             </span>
             <span className="font-semibold text-primary">{a.hora ? horaLima(a.hora) : ""}</span>
           </Link>
@@ -218,12 +219,12 @@ export default function Inicio() {
 
       {lista.length > 0 && (
         <>
-          <Desglose titulo="Por etapa comercial" param="etapa" filas={contar(lista, (c) => c.estado, "Sin etapa")} color={colorEstado} />
-          <Desglose titulo="Por estado de llamada" param="llamada" filas={contar(lista, (c) => c.estado_llamada, "Sin estado")} />
-          <Desglose titulo="Por distrito" param="distrito" filas={contar(lista, (c) => c.distrito, "Sin distrito")} max={10} />
-          <Desglose titulo={`Cotizaciones · abiertas ${soles(lista.filter((c) => ["Enviada", "Negociando"].includes(c.estado_cotizacion ?? "")).reduce((t, c) => t + (c.monto_cotizacion ?? 0), 0))}`}
+          <Desglose titulo="🎯 Por etapa comercial" param="etapa" filas={contar(lista, (c) => c.estado, "Sin etapa")} color={colorEstado} />
+          <Desglose titulo="📞 Por estado de llamada" param="llamada" filas={contar(lista, (c) => c.estado_llamada, "Sin estado")} />
+          <Desglose titulo="🗺️ Por distrito" param="distrito" filas={contar(lista, (c) => c.distrito, "Sin distrito")} max={10} />
+          <Desglose titulo={`💰 Cotizaciones · abiertas ${soles(lista.filter((c) => ["Enviada", "Negociando"].includes(c.estado_cotizacion ?? "")).reduce((t, c) => t + (c.monto_cotizacion ?? 0), 0))}`}
             param="cotizacion" filas={contar(lista.filter((c) => c.estado_cotizacion), (c) => c.estado_cotizacion)} />
-          <Desglose titulo="Por procedencia" param="procedencia" filas={contar(lista, (c) => c.procedencia, "Sin procedencia")} />
+          <Desglose titulo="🧭 Por procedencia" param="procedencia" filas={contar(lista, (c) => c.procedencia, "Sin procedencia")} />
         </>
       )}
     </div>

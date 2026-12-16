@@ -23,7 +23,7 @@ export default function Nuevo() {
   });
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Nuevo cliente</h1>
+      <h1 className="text-2xl font-bold">➕ Nuevo cliente</h1>
       <ClienteForm guardando={m.isPending} textoBoton="Guardar cliente" onSubmit={(v) => m.mutate(v)} />
     </div>
   );

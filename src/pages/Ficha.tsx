@@ -16,6 +16,7 @@ import { Cotizacion } from "@/components/crm/Cotizacion";
 import { clienteQuery, contactosClienteQuery } from "@/components/crm/data";
 import { colorEstado, colorResultado, fechaCorta, fechaHoraLima, mensajeError, RESULTADOS_VISITA, TIPOS_CONTACTO } from "@/lib/crm";
 import { mananaLima } from "@/lib/agenda";
+import { eProc, eRes, eTipo } from "@/lib/emojis";
 
 function Dato({ label, valor }: { label: string; valor: string | null }) {
   if (!valor) return null;
@@ -80,7 +81,7 @@ export default function Ficha() {
           <EstadoBadge estado={c.estado} />
         </div>
         <p className="text-muted-foreground">{[c.tipo, c.distrito].filter(Boolean).join(" · ")}</p>
-        <p className="mt-1 text-sm"><span className="text-muted-foreground">Procedencia: </span><span className="font-semibold">{c.procedencia?.trim() || "Sin procedencia (elígela en Editar)"}</span></p>
+        <p className="mt-1 text-sm"><span className="text-muted-foreground">Procedencia: </span><span className="font-semibold">{c.procedencia?.trim() ? `${eProc(c.procedencia)} ${c.procedencia.trim()}` : "Sin procedencia (elígela en Editar)"}</span></p>
       </div>
       <div className="grid grid-cols-3 gap-2">
         <a href={`tel:${tel}`} className={`${grande} bg-primary text-primary-foreground`}><Phone className="h-6 w-6" />Llamar</a>
@@ -136,17 +137,17 @@ export default function Ficha() {
             <div className="grid grid-cols-3 gap-2">
               {TIPOS_CONTACTO.map((t) => (
                 <button key={t} type="button" onClick={() => setTipo(t)}
-                  className={`h-12 rounded-lg border font-medium ${tipo === t ? "border-primary bg-primary text-primary-foreground" : ""}`}>{t}</button>
+                  className={`h-12 rounded-lg border font-medium ${tipo === t ? "border-primary bg-primary text-primary-foreground" : ""}`}>{eTipo(t)} {t}</button>
               ))}
             </div>
             {tipo === "Visita" && (
               <div className="space-y-2">
-                <p className="text-sm font-medium">¿Cómo fue la visita?</p>
+                <p className="text-sm font-medium">🏠 ¿Cómo fue la visita?</p>
                 <div className="grid grid-cols-2 gap-2">
                   {RESULTADOS_VISITA.map((r) => (
                     <button key={r} type="button" onClick={() => setResultado(r)}
                       className={`h-11 rounded-lg border text-sm font-medium ${resultado === r ? "text-primary-foreground" : ""}`}
-                      style={resultado === r ? { background: colorResultado(r), borderColor: colorResultado(r) } : undefined}>{r}</button>
+                      style={resultado === r ? { background: colorResultado(r), borderColor: colorResultado(r) } : undefined}>{eRes(r)} {r}</button>
                   ))}
                 </div>
                 {resultado === "Reprogramada" && (
@@ -162,14 +163,14 @@ export default function Ficha() {
             </Button>
           </div>
         )}
-        <h2 className="pt-2 font-semibold">Historial de contactos</h2>
+        <h2 className="pt-2 font-semibold">🕘 Historial de contactos</h2>
         <ul className="space-y-2">
           {contactos.data?.length === 0 && <li className="rounded-xl bg-card p-3 text-sm text-muted-foreground">Sin contactos registrados en la app.</li>}
           {contactos.data?.map((k) => (
             <li key={k.id} className="rounded-xl bg-card p-3 shadow-sm">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                <span className="flex flex-wrap items-center gap-2 font-medium">{k.tipo}
-                  {k.resultado && <span className="rounded-full px-2 py-0.5 text-xs text-white" style={{ background: colorResultado(k.resultado) }}>{k.resultado}</span>}
+                <span className="flex flex-wrap items-center gap-2 font-medium">{eTipo(k.tipo)} {k.tipo}
+                  {k.resultado && <span className="rounded-full px-2 py-0.5 text-xs text-white" style={{ background: colorResultado(k.resultado) }}>{eRes(k.resultado)} {k.resultado}</span>}
                 </span>
                 <span className="text-sm text-muted-foreground">{fechaHoraLima(k.fecha_hora)}</span>
               </div>

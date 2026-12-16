@@ -26,7 +26,7 @@ export default function Editar() {
   if (!data) return <p>Cliente no encontrado.</p>;
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Editar cliente</h1>
+      <h1 className="text-2xl font-bold">✏️ Editar cliente</h1>
       <ClienteForm inicial={data} guardando={m.isPending} textoBoton="Guardar cambios" onSubmit={(v) => m.mutate(v)} />
     </div>
   );

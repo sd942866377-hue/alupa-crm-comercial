@@ -34,7 +34,7 @@ export function WhatsAppListo({ c, numero, onCerrar }: { c: Cliente; numero: str
   return (
     <section className="space-y-3 rounded-2xl border-2 bg-card p-4 shadow-sm" style={{ borderColor: "var(--estado-cliente)" }}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <h2 className="flex items-center gap-2 font-semibold"><MessageCircle className="h-5 w-5" />Mensaje de WhatsApp</h2>
+        <h2 className="flex items-center gap-2 font-semibold"><MessageCircle className="h-5 w-5" />💬 Mensaje de WhatsApp</h2>
         <button type="button" onClick={onCerrar} className="text-sm font-semibold text-primary">Cerrar</button>
       </div>
       <div className="flex flex-wrap gap-2">
