@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChevronRight } from "lucide-react";
 import { clientesQuery, contactosRangoQuery } from "@/components/crm/data";
 import { colorEstado, diaLima, fechaCorta, horaLima, mensajeError, mesLima, rangoDia, rangoMes } from "@/lib/crm";
 import { actividades, CERRADOS, contar } from "@/lib/actividad";
+import { CalendarioMes } from "@/components/crm/CalendarioMes";
 
 function Tarjeta({ titulo, valor, destacada, to }: { titulo: string; valor: number | string; destacada?: boolean; to?: string }) {
   const cls = `block rounded-2xl p-4 shadow-sm ${destacada ? "bg-primary text-primary-foreground" : "bg-card"}`;
@@ -44,7 +44,9 @@ function Desglose({ titulo, filas, param, color, max = 99 }: {
 
 export default function Inicio() {
   const hoy = diaLima(new Date());
-  const [mes, setMes] = useState(mesLima(new Date()));
+  const [mes, setMesBase] = useState(mesLima(new Date()));
+  const [dia, setDia] = useState<string | null>(hoy);
+  const setMes = (m: string) => { setMesBase(m); setDia(m === hoy.slice(0, 7) ? hoy : null); };
   const rm = rangoMes(mes);
   const clientes = useQuery(clientesQuery());
   const contactosMes = useQuery(contactosRangoQuery(rm.inicio, rm.fin));
@@ -63,11 +65,7 @@ export default function Inicio() {
   const esMesActual = mes === mesLima(new Date());
   const nombreMes = new Date(`${mes}-15T12:00:00-05:00`).toLocaleDateString("es-PE", { month: "long", year: "numeric", timeZone: "America/Lima" });
 
-  const porDia = Array.from({ length: rm.dias }, (_, i) => ({ dia: i + 1, contactos: 0 }));
-  for (const a of actMes) {
-    const fila = porDia[Number(a.dia.slice(8, 10)) - 1];
-    if (fila) fila.contactos += 1;
-  }
+  const agendadosMes = lista.filter((c) => c.proxima_accion?.slice(0, 7) === mes && !CERRADOS.includes((c.estado ?? "").trim()));
 
   return (
     <div className="space-y-5">
@@ -104,20 +102,8 @@ export default function Inicio() {
         </section>
       )}
 
-      <section className="rounded-2xl bg-card p-4 shadow-sm">
-        <h2 className="mb-3 font-semibold capitalize">Contactos por día · {nombreMes}</h2>
-        <div className="h-48">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={porDia} margin={{ left: -28, right: 4 }}>
-              <XAxis dataKey="dia" tick={{ fontSize: 10 }} interval={2} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
-              <Tooltip formatter={(v) => [v, "Contactos"]} labelFormatter={(l) => `Día ${l}`} />
-              <Bar dataKey="contactos" fill="var(--primary)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">Cuenta las fechas de visita y de llamada de tu Airtable y lo que registres en la app.</p>
-      </section>
+      <CalendarioMes mes={mes} hoy={hoy} actividades={actMes} agendados={agendadosMes} nombres={nombres}
+        dia={dia} onDia={setDia} onMes={setMes} titulo={nombreMes} />
 
       <section className="space-y-2">
         <h2 className="font-semibold">Contactos de hoy</h2>
