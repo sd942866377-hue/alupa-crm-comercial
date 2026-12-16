@@ -74,7 +74,7 @@ export function ClienteForm({ inicial, guardando, textoBoton, onSubmit }: {
         <div className="grid grid-cols-3 gap-2">
           {PROCEDENCIAS.map((p) => (
             <button key={p} type="button" onClick={() => set("procedencia", p)}
-              className={`h-11 rounded-lg border text-sm font-medium ${v.procedencia === p ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{p}</button>
+              className={`min-h-11 rounded-lg border px-1 py-1 text-sm font-medium leading-tight ${v.procedencia === p ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{p}</button>
           ))}
         </div>
         {v.procedencia && !(PROCEDENCIAS as readonly string[]).includes(v.procedencia) && (
