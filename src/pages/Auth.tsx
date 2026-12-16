@@ -13,6 +13,7 @@ export default function Auth() {
   const { activa, entrar } = useSesion();
   const [clave, setClave] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [ver, setVer] = useState(false);
 
   if (activa) return <Navigate to="/inicio" replace />;
 
@@ -20,7 +21,7 @@ export default function Auth() {
     e.preventDefault();
     setCargando(true);
     try {
-      const { token } = await api<{ token: string }>("login", { method: "POST", body: { clave } });
+      const { token } = await api<{ token: string }>("login", { method: "POST", body: { clave: clave.trim() } });
       entrar(token);
       navigate("/inicio", { replace: true });
     } catch (err) {
@@ -46,7 +47,16 @@ export default function Auth() {
         <form onSubmit={enviar} className="space-y-4 rounded-2xl bg-card p-6 text-card-foreground shadow-xl">
           <div className="space-y-2">
             <Label htmlFor="clave">Clave de la app</Label>
-            <Input id="clave" type="password" required autoComplete="current-password" className="h-12 text-base" value={clave} onChange={(e) => setClave(e.target.value)} />
+            <div className="relative">
+              <Input id="clave" type={ver ? "text" : "password"} required autoComplete="current-password"
+                autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                className="h-12 pr-14 text-base" value={clave} onChange={(e) => setClave(e.target.value)} />
+              <button type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? "Ocultar clave" : "Ver clave"}
+                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-2xl">
+                {ver ? "🙈" : "👁️"}
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">Toca 👁️ para ver lo que escribes. Revisa mayúsculas y minúsculas.</p>
             <p className="text-xs text-muted-foreground">Tus clientes se leen y guardan en tu CRM de Airtable.</p>
           </div>
           <Button type="submit" disabled={cargando} className="h-12 w-full text-base">

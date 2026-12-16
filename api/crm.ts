@@ -263,8 +263,9 @@ export default async function handler(req: any, res: any) {
 
     if (accion === "login") {
       if (req.method !== "POST") throw new HttpError(405, "Método no permitido");
-      const clave = String(body.clave ?? "");
-      if (!iguales(clave, String(env("CLAVE_APP")))) throw new HttpError(401, "Clave incorrecta");
+      // Sin espacios al inicio o al final: el teclado del celular a veces agrega uno.
+      const clave = String(body.clave ?? "").trim();
+      if (!iguales(clave, String(env("CLAVE_APP")).trim())) throw new HttpError(401, "Clave incorrecta");
       const exp = Date.now() + 1000 * 60 * 60 * 24 * 60; // 60 días
       return res.status(200).json({ token: `${exp}.${firmar(exp)}` });
     }
