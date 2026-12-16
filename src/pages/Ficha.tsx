@@ -10,6 +10,7 @@ import { ConfirmarDialogo } from "@/components/ui/alert-dialog";
 import { EstadoBadge } from "@/components/crm/EstadoBadge";
 import { MapaSelector } from "@/components/crm/MapaSelector";
 import { Agendar } from "@/components/crm/Agendar";
+import { WhatsAppListo } from "@/components/crm/WhatsAppListo";
 import { clienteQuery, contactosClienteQuery } from "@/components/crm/data";
 import { colorEstado, fechaCorta, fechaHoraLima, mensajeError, TIPOS_CONTACTO } from "@/lib/crm";
 
@@ -27,6 +28,7 @@ export default function Ficha() {
   const [abierto, setAbierto] = useState(false);
   const [tipo, setTipo] = useState<string>("Llamada");
   const [nota, setNota] = useState("");
+  const [waAbierto, setWaAbierto] = useState(false);
 
   const registrar = useMutation({
     mutationFn: async () => {
@@ -59,7 +61,7 @@ export default function Ficha() {
   const hayUbicacion = c.latitud != null && c.longitud != null;
   const linkMapa = hayUbicacion ? `https://www.google.com/maps/search/?api=1&query=${c.latitud},${c.longitud}` : c.maps_url;
   const tel = c.telefono.replace(/\D/g, "");
-  const wa = /^9\d{8}$/.test(tel) ? `https://wa.me/51${tel}` : tel.length > 9 ? `https://wa.me/${tel}` : null;
+  const waNumero = /^9\d{8}$/.test(tel) ? `51${tel}` : tel.length > 9 ? tel : null;
   const grande = "flex h-16 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold";
 
   return (
@@ -73,8 +75,8 @@ export default function Ficha() {
       </div>
       <div className="grid grid-cols-3 gap-2">
         <a href={`tel:${tel}`} className={`${grande} bg-primary text-primary-foreground`}><Phone className="h-6 w-6" />Llamar</a>
-        {wa ? (
-          <a href={wa} target="_blank" rel="noreferrer" className={`${grande} text-primary-foreground`} style={{ background: "var(--estado-cliente)" }}><MessageCircle className="h-6 w-6" />WhatsApp</a>
+        {waNumero ? (
+          <button type="button" onClick={() => setWaAbierto((x) => !x)} className={`${grande} text-primary-foreground`} style={{ background: "var(--estado-cliente)" }}><MessageCircle className="h-6 w-6" />WhatsApp</button>
         ) : (
           <span className={`${grande} bg-muted text-muted-foreground`}><MessageCircle className="h-6 w-6" />Sin WhatsApp</span>
         )}
@@ -84,6 +86,7 @@ export default function Ficha() {
           <span className={`${grande} bg-muted text-muted-foreground`}><Navigation className="h-6 w-6" />Sin ubicación</span>
         )}
       </div>
+      {waAbierto && waNumero && <WhatsAppListo c={c} numero={waNumero} onCerrar={() => setWaAbierto(false)} />}
       <section className="space-y-3 rounded-2xl bg-card p-4 shadow-sm">
         <Dato label="Celular" valor={c.telefono} />
         <Dato label="Correo" valor={c.correo} />
