@@ -73,7 +73,7 @@ final class Actualizacion {
 
     private static void mostrar(final Activity a, String nombre, String nota) {
         if (a.isFinishing() || (Build.VERSION.SDK_INT >= 17 && a.isDestroyed())) return;
-        String msg = "Ya está lista la versión " + (nombre.length() > 0 ? nombre : "nueva") + " de tu CRM @luP@.";
+        String msg = "Ya está lista la versión " + (nombre.length() > 0 ? nombre : "nueva") + " de tu CRM @luP🔍.";
         if (nota.length() > 0) msg += "\n\n" + nota;
         msg += "\n\nToca Descargar, abre el archivo y toca Instalar. No pierdes tus clientes ni tu sesión.";
         new AlertDialog.Builder(a)

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Home, LogOut, Map, PlusCircle, Users } from "lucide-react";
+import { Home, LogOut, Map, PlusCircle, Search, Users } from "lucide-react";
 import { useSesion } from "@/App";
 
 const NAV = [
@@ -22,7 +22,7 @@ export default function Layout() {
         <span className="flex items-center gap-2">
           <img src="/alupa-icon.jpg" alt="" className="h-10 w-10 rounded-xl" />
           <span className="leading-tight">
-            <span className="block text-lg font-extrabold">@lu<span className="text-gold">P</span>@</span>
+            <span className="flex items-center text-lg font-extrabold">@lu<span className="text-gold">P</span><Search className="ml-0.5 h-5 w-5 stroke-[3] text-[#4da3ff]" aria-label="lupa" /></span>
             <span className="block text-[10px] font-semibold tracking-[0.25em] text-primary-foreground/70">CRM COMERCIAL</span>
           </span>
         </span>

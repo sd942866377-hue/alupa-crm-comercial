@@ -21,7 +21,7 @@ export function enlaceCalendario(c: Cliente, tipo: string, dia: string, hora: st
     c.distrito && `Distrito: ${c.distrito}`,
     c.direccion && `Dirección: ${c.direccion}`,
     c.observaciones && `Observaciones: ${c.observaciones}`,
-    `Ficha en @luP@: ${location.origin}/clientes/${c.id}`,
+    `Ficha en @luP🔍: ${location.origin}/clientes/${c.id}`,
   ].filter(Boolean).join("\n");
   const lugar = [c.direccion, c.distrito].filter(Boolean).join(", ") || c.maps_url || "";
   const q = new URLSearchParams({

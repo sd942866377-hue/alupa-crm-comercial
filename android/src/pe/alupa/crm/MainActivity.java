@@ -33,7 +33,7 @@ import android.widget.Toast;
 import java.io.File;
 
 /**
- * @luP@ CRM: abre el CRM de campo (crm-campo-henry.vercel.app) a pantalla completa,
+ * @luP🔍 CRM: abre el CRM de campo (crm-campo-henry.vercel.app) a pantalla completa,
  * sin la barra de Chrome. Los cambios de la página llegan solos, sin reinstalar.
  * WhatsApp, llamadas, Google Calendar y mapas se abren en sus propias apps.
  */
@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " AlupaCRMApp/1.1");
+        s.setUserAgentString(s.getUserAgentString() + " AlupaCRMApp/1.2");
 
         CookieManager.getInstance().setAcceptCookie(true);
 

@@ -6,6 +6,7 @@ import { mensajeError } from "@/lib/crm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Search } from "lucide-react";
 import { useSesion } from "@/App";
 
 export default function Auth() {
@@ -37,7 +38,7 @@ export default function Auth() {
       <div className="mx-auto w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <img src="/alupa-icon.jpg" alt="" className="h-28 w-28 rounded-3xl shadow-xl ring-1 ring-white/15" />
-          <h1 className="text-5xl font-extrabold tracking-tight">@lu<span className="text-gold">P</span>@</h1>
+          <h1 className="flex items-center text-5xl font-extrabold tracking-tight">@lu<span className="text-gold">P</span><Search className="ml-1 h-11 w-11 stroke-[3] text-[#4da3ff]" aria-label="lupa" /></h1>
           <div className="flex items-center gap-3">
             <span className="h-0.5 w-8 rounded bg-gradient-to-r from-[#1e7bff] to-[#ea4335]" />
             <span className="text-sm font-semibold tracking-[0.35em]">CRM COMERCIAL</span>
