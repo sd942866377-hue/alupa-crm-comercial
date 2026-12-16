@@ -43,8 +43,8 @@ const C = {
   nota: "fldDNWNNyIARiVi81",
   resultado: "fldM0bI2aEY2IHP2s",
 };
-// Procedencias que usa Henry. "Call center" se guarda en la opción que ya existe ("Call Center").
-const PROCEDENCIAS = ["Call center", "Call alianza", "Campo", "Referido", "Datos"];
+// Procedencias que usa Henry. "Call center" y "Denuncia policial" se guardan en las opciones que ya existen.
+const PROCEDENCIAS = ["Call center", "Call alianza", "Call marketing", "Alianza Promart", "Campo", "Referido", "Datos", "Denuncia policial"];
 const PROC_ESCRIBIR: Record<string, string> = { "Call center": "Call Center" };
 function procedencia(sel: string | null, lead: string | null): string | null {
   const canon = (v: string | null) => {
@@ -52,9 +52,12 @@ function procedencia(sel: string | null, lead: string | null): string | null {
     if (!t) return null;
     if (t === "call center") return "Call center";
     if (t === "call alianza") return "Call alianza";
+    if (t === "call marketing" || t.startsWith("marketing")) return "Call marketing";
+    if (t.startsWith("alianza promart") || t.startsWith("alianza. pro")) return "Alianza Promart";
     if (t === "campo" || t === "visita campo" || t === "visita en frío" || t === "visita en frio") return "Campo";
     if (t === "referido") return "Referido";
     if (t === "datos") return "Datos";
+    if (t.startsWith("denuncia policial")) return "Denuncia policial";
     return null;
   };
   return canon(lead) ?? canon(sel) ?? (sel?.trim() || null) ?? (lead?.trim() || null);
