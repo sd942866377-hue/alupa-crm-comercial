@@ -261,6 +261,14 @@ export default async function handler(req: any, res: any) {
         await at(`${T_CLI}/${id}`, { method: "DELETE" });
         return res.status(200).json({ ok: true });
       }
+      case "agendar": {
+        if (req.method !== "PATCH") throw new HttpError(405, "Método no permitido");
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        const fecha = String(body.fecha ?? "");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new HttpError(400, "Fecha no válida");
+        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { fields: { [F.proximaAccion]: fecha } } });
+        return res.status(200).json({ ok: true });
+      }
       case "contactos_cliente": {
         if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
         return res.status(200).json(await contactosDe(id));

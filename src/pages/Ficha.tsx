@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmarDialogo } from "@/components/ui/alert-dialog";
 import { EstadoBadge } from "@/components/crm/EstadoBadge";
 import { MapaSelector } from "@/components/crm/MapaSelector";
+import { Agendar } from "@/components/crm/Agendar";
 import { clienteQuery, contactosClienteQuery } from "@/components/crm/data";
 import { colorEstado, fechaCorta, fechaHoraLima, mensajeError, TIPOS_CONTACTO } from "@/lib/crm";
 
@@ -110,6 +111,8 @@ export default function Ficha() {
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />Sin ubicación guardada</p>
         )}
       </section>
+
+      <Agendar c={c} />
 
       <section className="space-y-3">
         <Button className="h-14 w-full bg-gold text-lg text-gold-foreground hover:bg-gold/90" onClick={() => setAbierto((x) => !x)}>
