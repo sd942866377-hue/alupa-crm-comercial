@@ -25,8 +25,10 @@ export type Cliente = {
   fecha_llamada: string | null;
   ultima_llamada: string | null;
   fecha_cierre: string | null;
+  fotos: Foto[];
   created_at: string;
 };
+export type Foto = { id: string; url: string; mini: string; nombre: string };
 export type Contacto = { id: string; cliente_id: string | null; fecha_hora: string; tipo: string; nota: string | null; resultado: string | null };
 
 export const clientesQuery = () =>

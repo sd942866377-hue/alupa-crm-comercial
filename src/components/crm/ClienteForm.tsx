@@ -10,7 +10,7 @@ import { MapaSelector } from "./MapaSelector";
 import type { Cliente } from "./data";
 
 type SoloLectura = "id" | "created_at" | "estado_llamada" | "proxima_accion" | "procedencia" | "seguimiento" | "resultado"
-  | "whatsapp_enviado" | "fecha_recoleccion" | "fecha_visita" | "fecha_llamada" | "ultima_llamada" | "fecha_cierre";
+  | "whatsapp_enviado" | "fecha_recoleccion" | "fecha_visita" | "fecha_llamada" | "ultima_llamada" | "fecha_cierre" | "fotos";
 export type ClienteInput = Omit<Cliente, SoloLectura>;
 
 const VACIO: ClienteInput = {

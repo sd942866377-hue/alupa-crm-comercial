@@ -30,6 +30,7 @@ const F = {
   waBusiness: "fld5WbaZNhijP50Bt",
   fechaRecoleccion: "fldzlGfK7FQDwbxKq",
   fechaCierre: "fldi96aj0Qg16WcSu",
+  fotos: "fldnpONFiyHKApeLs",
 };
 const C = {
   resumen: "fldVPyNY68Xi9VCad",
@@ -63,6 +64,22 @@ async function at(path: string, init: { method?: string; body?: unknown } = {}) 
     if (r.status === 401 || r.status === 403) throw new HttpError(502, `Airtable rechazó la llave (${m}). Revisa que la llave tenga acceso a la base CRM Prosegur - Henry.`);
     throw new HttpError(502, `Airtable: ${m}`);
   }
+  return data;
+}
+
+async function subirFoto(recordId: string, contentType: string, file: string, filename: string) {
+  let r: Response;
+  try {
+    r = await fetch(`https://content.airtable.com/v0/${BASE}/${recordId}/${F.fotos}/uploadAttachment`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env("AIRTABLE_TOKEN")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ contentType, file, filename }),
+    });
+  } catch {
+    throw new HttpError(502, "No se pudo conectar con Airtable para subir la foto.");
+  }
+  const data: any = await r.json().catch(() => ({}));
+  if (!r.ok) throw new HttpError(502, `Airtable no aceptó la foto: ${data?.error?.message ?? data?.error?.type ?? r.statusText}`);
   return data;
 }
 
@@ -118,6 +135,7 @@ function aCliente(r: any) {
     fecha_llamada: f[F.fechaLlamada] ?? null,
     ultima_llamada: f[F.ultimaLlamada] ?? null,
     fecha_cierre: f[F.fechaCierre] ?? null,
+    fotos: (f[F.fotos] ?? []).map((a: any) => ({ id: a.id, url: a.url, mini: a.thumbnails?.large?.url ?? a.url, nombre: a.filename ?? "foto" })),
     created_at: r.createdTime,
   };
 }
@@ -270,6 +288,27 @@ export default async function handler(req: any, res: any) {
         const fecha = String(body.fecha ?? "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new HttpError(400, "Fecha no válida");
         await at(`${T_CLI}/${id}`, { method: "PATCH", body: { fields: { [F.proximaAccion]: fecha } } });
+        return res.status(200).json({ ok: true });
+      }
+      case "foto_subir": {
+        if (req.method !== "POST") throw new HttpError(405, "Método no permitido");
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        const tipoImg = String(body.contentType ?? "");
+        const archivo = String(body.file ?? "");
+        if (!["image/jpeg", "image/png", "image/webp"].includes(tipoImg)) throw new HttpError(400, "Solo se pueden subir fotos");
+        if (!archivo || archivo.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(archivo)) throw new HttpError(400, "La foto es muy grande o no es válida");
+        const nombre = String(body.filename ?? "foto.jpg").replace(/[^\w.\- ]/g, "").slice(0, 80) || "foto.jpg";
+        await subirFoto(id, tipoImg, archivo, nombre);
+        return res.status(200).json({ ok: true });
+      }
+      case "foto_quitar": {
+        if (req.method !== "DELETE") throw new HttpError(405, "Método no permitido");
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        const foto = String(req.query?.foto ?? "");
+        if (!/^att[A-Za-z0-9]{14}$/.test(foto)) throw new HttpError(400, "Foto no válida");
+        const rec = await at(`${T_CLI}/${id}?returnFieldsByFieldId=true`);
+        const quedan = (rec.fields?.[F.fotos] ?? []).filter((a: any) => a.id !== foto).map((a: any) => ({ id: a.id }));
+        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { fields: { [F.fotos]: quedan } } });
         return res.status(200).json({ ok: true });
       }
       case "contactos_cliente": {

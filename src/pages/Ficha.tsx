@@ -11,6 +11,7 @@ import { EstadoBadge } from "@/components/crm/EstadoBadge";
 import { MapaSelector } from "@/components/crm/MapaSelector";
 import { Agendar } from "@/components/crm/Agendar";
 import { WhatsAppListo } from "@/components/crm/WhatsAppListo";
+import { Fotos } from "@/components/crm/Fotos";
 import { clienteQuery, contactosClienteQuery } from "@/components/crm/data";
 import { colorEstado, colorResultado, fechaCorta, fechaHoraLima, mensajeError, RESULTADOS_VISITA, TIPOS_CONTACTO } from "@/lib/crm";
 import { mananaLima } from "@/lib/agenda";
@@ -122,6 +123,7 @@ export default function Ficha() {
       </section>
 
       <Agendar c={c} />
+      <Fotos clienteId={c.id} fotos={c.fotos ?? []} />
 
       <section className="space-y-3">
         <Button className="h-14 w-full bg-gold text-lg text-gold-foreground hover:bg-gold/90" onClick={() => setAbierto((x) => !x)}>
