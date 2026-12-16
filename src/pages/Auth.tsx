@@ -14,6 +14,7 @@ export default function Auth() {
   const [clave, setClave] = useState("");
   const [cargando, setCargando] = useState(false);
   const [ver, setVer] = useState(false);
+  const [ayuda, setAyuda] = useState(false);
 
   if (activa) return <Navigate to="/inicio" replace />;
 
@@ -62,6 +63,17 @@ export default function Auth() {
           <Button type="submit" disabled={cargando} className="h-12 w-full text-base">
             {cargando ? "Un momento…" : "Ingresar"}
           </Button>
+          <button type="button" onClick={() => setAyuda((a) => !a)} className="w-full text-center text-sm font-semibold text-primary underline">
+            🔑 ¿Olvidaste tu clave?
+          </button>
+          {ayuda && (
+            <div className="space-y-1 rounded-xl bg-muted p-3 text-sm">
+              <p>1. Abre tu Airtable, base <b>CRM Prosegur - Henry</b>.</p>
+              <p>2. Entra a la tabla <b>Clave de la app</b>.</p>
+              <p>3. En la columna <b>Clave nueva</b> escribe una clave nueva (mínimo 4 letras o números).</p>
+              <p>4. Vuelve aquí y entra con esa clave.</p>
+            </div>
+          )}
         </form>
       </div>
     </div>

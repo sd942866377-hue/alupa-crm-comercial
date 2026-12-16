@@ -4,6 +4,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const BASE = "appkesH0lrwUk3PGu";
 const T_CLI = "tblGjJ6OJnYLFHIQZ"; // CRM de clientes
 const T_CON = "tblIqBjWdrOoi6QiI"; // Contactos
+const T_CLAVE = "tblOf7GooatrA4fVY"; // Clave de la app (para cambiarla si se olvida)
+const F_CLAVE_NUEVA = "fldgAbYNp0db4VQNh";
 
 const F = {
   nombre: "fldtiMehlfkgM2prj",
@@ -225,6 +227,20 @@ function tokenValido(tok: string | undefined) {
   return iguales(firma, firmar(exp));
 }
 
+// La clave vale si es la de Vercel (CLAVE_APP) o la que Henry escribe en Airtable,
+// tabla "Clave de la app", columna "Clave nueva" (así puede cambiarla si la olvida).
+async function claveValida(clave: string) {
+  if (iguales(clave, String(env("CLAVE_APP")).trim())) return true;
+  try {
+    const d = await at(`${T_CLAVE}?returnFieldsByFieldId=true&pageSize=10`);
+    for (const r of d.records ?? []) {
+      const nueva = String(r.fields?.[F_CLAVE_NUEVA] ?? "").trim();
+      if (nueva.length >= 4 && iguales(clave, nueva)) return true;
+    }
+  } catch { /* si Airtable no responde, solo vale la clave de Vercel */ }
+  return false;
+}
+
 const ID = /^rec[A-Za-z0-9]{14}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
@@ -265,7 +281,10 @@ export default async function handler(req: any, res: any) {
       if (req.method !== "POST") throw new HttpError(405, "Método no permitido");
       // Sin espacios al inicio o al final: el teclado del celular a veces agrega uno.
       const clave = String(body.clave ?? "").trim();
-      if (!iguales(clave, String(env("CLAVE_APP")).trim())) throw new HttpError(401, "Clave incorrecta");
+      if (!clave || !(await claveValida(clave))) {
+        await new Promise((r) => setTimeout(r, 800)); // frena intentos seguidos
+        throw new HttpError(401, "Clave incorrecta");
+      }
       const exp = Date.now() + 1000 * 60 * 60 * 24 * 60; // 60 días
       return res.status(200).json({ token: `${exp}.${firmar(exp)}` });
     }
