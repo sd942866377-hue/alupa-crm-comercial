@@ -27,7 +27,7 @@ export type Cliente = {
   fecha_cierre: string | null;
   created_at: string;
 };
-export type Contacto = { id: string; cliente_id: string | null; fecha_hora: string; tipo: string; nota: string | null };
+export type Contacto = { id: string; cliente_id: string | null; fecha_hora: string; tipo: string; nota: string | null; resultado: string | null };
 
 export const clientesQuery = () =>
   queryOptions({ queryKey: ["clientes"], queryFn: () => api<Cliente[]>("clientes"), staleTime: 60_000 });

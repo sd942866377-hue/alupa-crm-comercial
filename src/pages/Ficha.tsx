@@ -12,7 +12,8 @@ import { MapaSelector } from "@/components/crm/MapaSelector";
 import { Agendar } from "@/components/crm/Agendar";
 import { WhatsAppListo } from "@/components/crm/WhatsAppListo";
 import { clienteQuery, contactosClienteQuery } from "@/components/crm/data";
-import { colorEstado, fechaCorta, fechaHoraLima, mensajeError, TIPOS_CONTACTO } from "@/lib/crm";
+import { colorEstado, colorResultado, fechaCorta, fechaHoraLima, mensajeError, RESULTADOS_VISITA, TIPOS_CONTACTO } from "@/lib/crm";
+import { mananaLima } from "@/lib/agenda";
 
 function Dato({ label, valor }: { label: string; valor: string | null }) {
   if (!valor) return null;
@@ -29,10 +30,15 @@ export default function Ficha() {
   const [tipo, setTipo] = useState<string>("Llamada");
   const [nota, setNota] = useState("");
   const [waAbierto, setWaAbierto] = useState(false);
+  const [resultado, setResultado] = useState<string>("Hecha");
+  const [reprogramar, setReprogramar] = useState(mananaLima());
 
   const registrar = useMutation({
     mutationFn: async () => {
-      await api("contacto_crear", { method: "POST", body: { cliente_id: id, tipo, nota: nota.trim() || null } });
+      await api("contacto_crear", {
+        method: "POST",
+        body: { cliente_id: id, tipo, nota: nota.trim() || null, resultado: tipo === "Visita" ? resultado : null, reprogramar: tipo === "Visita" && resultado === "Reprogramada" ? reprogramar : null },
+      });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["contactos"] });
@@ -129,6 +135,23 @@ export default function Ficha() {
                   className={`h-12 rounded-lg border font-medium ${tipo === t ? "border-primary bg-primary text-primary-foreground" : ""}`}>{t}</button>
               ))}
             </div>
+            {tipo === "Visita" && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">¿Cómo fue la visita?</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {RESULTADOS_VISITA.map((r) => (
+                    <button key={r} type="button" onClick={() => setResultado(r)}
+                      className={`h-11 rounded-lg border text-sm font-medium ${resultado === r ? "text-primary-foreground" : ""}`}
+                      style={resultado === r ? { background: colorResultado(r), borderColor: colorResultado(r) } : undefined}>{r}</button>
+                  ))}
+                </div>
+                {resultado === "Reprogramada" && (
+                  <label className="block text-sm">Nueva fecha
+                    <input type="date" value={reprogramar} onChange={(e) => setReprogramar(e.target.value)} className="mt-1 h-11 w-full rounded-md border bg-card px-3 text-base" />
+                  </label>
+                )}
+              </div>
+            )}
             <Textarea aria-label="Nota" placeholder="Nota (opcional)" rows={3} className="text-base" value={nota} onChange={(e) => setNota(e.target.value)} />
             <Button className="h-12 w-full text-base" disabled={registrar.isPending} onClick={() => registrar.mutate()}>
               {registrar.isPending ? "Guardando…" : "Guardar contacto"}
@@ -141,7 +164,9 @@ export default function Ficha() {
           {contactos.data?.map((k) => (
             <li key={k.id} className="rounded-xl bg-card p-3 shadow-sm">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                <span className="font-medium">{k.tipo}</span>
+                <span className="flex flex-wrap items-center gap-2 font-medium">{k.tipo}
+                  {k.resultado && <span className="rounded-full px-2 py-0.5 text-xs text-white" style={{ background: colorResultado(k.resultado) }}>{k.resultado}</span>}
+                </span>
                 <span className="text-sm text-muted-foreground">{fechaHoraLima(k.fecha_hora)}</span>
               </div>
               {k.nota && <p className="mt-1 whitespace-pre-wrap text-sm">{k.nota}</p>}

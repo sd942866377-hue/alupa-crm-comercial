@@ -7,6 +7,9 @@ export const ESTADOS = [
 export const ESTADO_INICIAL = "Visitado";
 export const TIPOS_CLIENTE = ["Casa", "Negocio", "Departamento", "Colegio", "Otro"] as const;
 export const TIPOS_CONTACTO = ["Visita", "Llamada", "WhatsApp"] as const;
+export const RESULTADOS_VISITA = ["Hecha", "No estaba", "Reprogramada", "Cancelada"] as const;
+export const colorResultado = (r: string | null) =>
+  r === "Hecha" ? "var(--estado-cliente)" : r === "No estaba" ? "oklch(0.68 0.15 55)" : r === "Reprogramada" ? "oklch(0.75 0.14 85)" : r === "Cancelada" ? "var(--estado-no)" : "var(--muted-foreground)";
 export const DISTRITOS = [
   "Comas", "Los Olivos", "Independencia", "San Martín de Porres", "Carabayllo", "Puente Piedra", "Ventanilla", "Callao",
   "SJL", "Cercado de Lima", "San Miguel", "Pueblo libre", "Lince", "San Luis", "San Borja", "Surco", "Chorrillos",

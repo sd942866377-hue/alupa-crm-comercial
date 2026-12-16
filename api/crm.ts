@@ -37,7 +37,9 @@ const C = {
   fecha: "fldwWknrrk8JClKj8",
   tipo: "fldkCZju210hsDb4x",
   nota: "fldDNWNNyIARiVi81",
+  resultado: "fldM0bI2aEY2IHP2s",
 };
+const RESULTADOS = ["Hecha", "No estaba", "Reprogramada", "Cancelada"];
 
 const env = (k: string) => (globalThis as any).process?.env?.[k] as string | undefined;
 
@@ -128,6 +130,7 @@ function aContacto(r: any) {
     fecha_hora: f[C.fecha] ?? r.createdTime,
     tipo: nom(f[C.tipo]) ?? "Visita",
     nota: f[C.nota] ?? null,
+    resultado: nom(f[C.resultado]),
   };
 }
 
@@ -194,13 +197,13 @@ async function contactosDe(clienteId: string) {
   return out.map(aContacto).sort((a, b) => (a.fecha_hora < b.fecha_hora ? 1 : -1));
 }
 
-async function registrarContacto(clienteId: string, nombre: string, tipo: string, nota: string | null, fecha?: string) {
+async function registrarContacto(clienteId: string, nombre: string, tipo: string, nota: string | null, fecha?: string, resultado?: string | null, reprogramar?: string | null) {
   const ahora = fecha ?? new Date().toISOString();
-  await at(T_CON, {
-    method: "POST",
-    body: { typecast: true, records: [{ fields: { [C.resumen]: `${tipo} - ${nombre}`, [C.cliente]: [clienteId], [C.fecha]: ahora, [C.tipo]: tipo, [C.nota]: nota } }] },
-  });
+  const fc: Record<string, unknown> = { [C.resumen]: `${tipo} - ${nombre}`, [C.cliente]: [clienteId], [C.fecha]: ahora, [C.tipo]: tipo, [C.nota]: nota };
+  if (resultado) fc[C.resultado] = resultado;
+  await at(T_CON, { method: "POST", body: { typecast: true, records: [{ fields: fc }] } });
   const extra: Record<string, unknown> = {};
+  if (reprogramar) extra[F.proximaAccion] = reprogramar;
   if (tipo === "Visita") extra[F.fechaVisita] = hoyLima();
   if (tipo === "Llamada") { extra[F.fechaLlamada] = hoyLima(); extra[F.ultimaLlamada] = ahora; }
   if (tipo === "WhatsApp") extra[F.waEnviado] = true;
@@ -286,7 +289,10 @@ export default async function handler(req: any, res: any) {
         if (!ID.test(cid)) throw new HttpError(400, "Cliente no válido");
         const tipo = ["Visita", "Llamada", "WhatsApp"].includes(body.tipo) ? body.tipo : "Visita";
         const cli = aCliente(await at(`${T_CLI}/${cid}?returnFieldsByFieldId=true`));
-        await registrarContacto(cid, cli.nombre_apellido || "Cliente", tipo, txt(body.nota));
+        const resultado = tipo === "Visita" && RESULTADOS.includes(body.resultado) ? body.resultado : null;
+        const rep = String(body.reprogramar ?? "");
+        const reprogramar = resultado === "Reprogramada" && /^\d{4}-\d{2}-\d{2}$/.test(rep) ? rep : null;
+        await registrarContacto(cid, cli.nombre_apellido || "Cliente", tipo, txt(body.nota), undefined, resultado, reprogramar);
         return res.status(200).json({ ok: true });
       }
       default:
