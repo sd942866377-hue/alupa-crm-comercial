@@ -286,13 +286,15 @@ function avanzarA(actual: string | null, destino: string): string | null {
 }
 
 async function registrarContacto(clienteId: string, nombre: string, tipo: string, nota: string | null, fecha?: string, resultado?: string | null, reprogramar?: string | null,
-  avance?: { etapa: string | null; estadoLlamada: string | null; llamada: string | null }) {
+  avance?: { etapa: string | null; estadoLlamada: string | null; llamada: string | null }, proximaActual?: string | null) {
   const ahora = fecha ?? new Date().toISOString();
   const fc: Record<string, unknown> = { [C.resumen]: `${tipo} - ${nombre}`, [C.cliente]: [clienteId], [C.fecha]: ahora, [C.tipo]: tipo, [C.nota]: nota };
   if (resultado) fc[C.resultado] = resultado;
   await at(T_CON, { method: "POST", body: { typecast: true, records: [{ fields: fc }] } });
   const extra: Record<string, unknown> = {};
   if (reprogramar) extra[F.proximaAccion] = reprogramar;
+  // Si tenía una acción pendiente para hoy o atrasada, con este contacto queda hecha y sale de "Por hacer".
+  else if (proximaActual && proximaActual.slice(0, 10) <= hoyLima()) extra[F.proximaAccion] = null;
   if (tipo === "Visita") extra[F.fechaVisita] = hoyLima();
   if (tipo === "Llamada") { extra[F.fechaLlamada] = hoyLima(); extra[F.ultimaLlamada] = ahora; }
   if (tipo === "WhatsApp") extra[F.waEnviado] = true;
@@ -380,7 +382,7 @@ export default async function handler(req: any, res: any) {
           const oa = (antes.observaciones ?? "").trim(), on = String(body.observaciones ?? "").trim();
           const agregado = on && on !== oa ? (on.startsWith(oa) ? on.slice(oa.length).trim() : on) : "";
           const nota = `Anotado al editar: ${en}${agregado ? `. ${agregado.slice(0, 500)}` : ""}`;
-          await registrarContacto(id, antes.nombre_apellido || "Cliente", tipoE, nota);
+          await registrarContacto(id, antes.nombre_apellido || "Cliente", tipoE, nota, undefined, null, null, undefined, antes.proxima_accion);
           if (tipoE === "Llamada") {
             const contesto = ["Contactado", "Seguimiento", "Llamar nuevamente"].includes(en);
             const resultadoL = en === "Telp Apagado" ? "Teléfono apagado" : en === "telp ocupado" ? "telp ocupado " : contesto ? "Respondió" : "No contesta";
@@ -492,7 +494,7 @@ export default async function handler(req: any, res: any) {
         const reprogramar = resultado === "Reprogramada" && /^\d{4}-\d{2}-\d{2}$/.test(rep) ? rep : null;
         const llamada = tipo === "Llamada" && ["contesto", "no_contesto"].includes(body.llamada) ? String(body.llamada) : null;
         const etapa = await registrarContacto(cid, cli.nombre_apellido || "Cliente", tipo, txt(body.nota), undefined, resultado, reprogramar,
-          { etapa: cli.estado, estadoLlamada: cli.estado_llamada, llamada });
+          { etapa: cli.estado, estadoLlamada: cli.estado_llamada, llamada }, cli.proxima_accion);
         return res.status(200).json({ ok: true, etapa });
       }
       default:
