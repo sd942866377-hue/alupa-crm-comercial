@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { ConfirmarDialogo } from "@/components/ui/alert-dialog";
 import { EstadoBadge } from "@/components/crm/EstadoBadge";
 import { MapaSelector } from "@/components/crm/MapaSelector";
@@ -65,6 +66,12 @@ export default function Ficha() {
   const vendido = useMutation({
     mutationFn: () => api<{ etapa?: string | null }>("vendido", { method: "PATCH", params: { id: id! } }),
     onSuccess: (r) => avisar(r, "🎉 ¡Venta cerrada!"),
+    onError: (e) => toast.error(mensajeError(e)),
+  });
+  const [motivo, setMotivo] = useState("");
+  const noQuiere = useMutation({
+    mutationFn: () => api<{ etapa?: string | null }>("no_quiere", { method: "PATCH", params: { id: id! }, body: { motivo: motivo.trim() || null } }),
+    onSuccess: (r) => { setMotivo(""); avisar(r, "🙅 Cierre anotado"); },
     onError: (e) => toast.error(mensajeError(e)),
   });
   const eliminar = useMutation({
@@ -156,14 +163,29 @@ export default function Ficha() {
       <Agendar c={c} />
       {["Cierre ganado", "Cliente"].includes((c.estado ?? "").trim()) ? (
         <p className="rounded-2xl bg-card p-4 text-center text-lg font-semibold shadow-sm">🎉 Vendido{c.fecha_cierre ? ` el ${fechaCorta(String(c.fecha_cierre).slice(0, 10))}` : ""}</p>
+      ) : ["No quiere", "TelpNoExiste"].includes((c.estado ?? "").trim()) ? (
+        <p className="rounded-2xl bg-card p-4 text-center text-lg font-semibold shadow-sm">🙅 No quiere la oferta{c.fecha_cierre ? ` (cerrado el ${fechaCorta(String(c.fecha_cierre).slice(0, 10))})` : ""}</p>
       ) : (
-        <ConfirmarDialogo
-          trigger={<Button className="h-14 w-full text-lg">🎉 Vendido</Button>}
-          titulo={`¿${c.nombre_apellido || "Este cliente"} ya compró?`}
-          descripcion="Pasará a Vendido con la fecha de hoy y saldrá de tus pendientes."
-          textoAccion="Sí, vendido"
-          onConfirmar={() => vendido.mutate()}
-        />
+        <section className="space-y-2">
+          <p className="text-sm font-semibold text-muted-foreground">🏁 Cerrar el embudo</p>
+          <div className="grid grid-cols-2 gap-2">
+            <ConfirmarDialogo
+              trigger={<Button className="h-14 w-full text-lg">🎉 Vendido</Button>}
+              titulo={`¿${c.nombre_apellido || "Este cliente"} ya compró?`}
+              descripcion="Pasará a Vendido con la fecha de hoy y saldrá de tus pendientes."
+              textoAccion="Sí, vendido"
+              onConfirmar={() => vendido.mutate()}
+            />
+            <ConfirmarDialogo
+              trigger={<Button variant="outline" className="h-14 w-full text-lg">🙅 No quiere</Button>}
+              titulo={`¿${c.nombre_apellido || "Este cliente"} no quiere la oferta?`}
+              descripcion="Pasará a No quiere con la fecha de hoy y saldrá de tus pendientes. Si quieres, escribe abajo el motivo antes de confirmar."
+              textoAccion="Sí, no quiere"
+              onConfirmar={() => noQuiere.mutate()}
+            />
+          </div>
+          <Input aria-label="Motivo" placeholder="Motivo si no quiere (opcional): precio, ya tiene, etc." className="h-12 text-base" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        </section>
       )}
       <Cotizacion key={`${c.monto_cotizacion}|${c.estado_cotizacion}`} c={c} />
       <Fotos clienteId={c.id} fotos={c.fotos ?? []} />

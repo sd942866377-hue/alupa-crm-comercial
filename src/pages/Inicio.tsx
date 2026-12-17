@@ -189,6 +189,14 @@ export default function Inicio() {
         <p className="mt-2 text-xs text-muted-foreground">Nuevos: clientes que entraron este mes. Contactos: visitas, llamadas y WhatsApp del mes. Toca una fila para ver esos clientes.</p>
       </section>
 
+      <Link to="/cierres" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl bg-card p-4 shadow-sm">
+        <span className="min-w-0">
+          <span className="block font-semibold">🏁 Cierres del embudo</span>
+          <span className="text-sm text-muted-foreground">Vendidos y los que no quieren la oferta</span>
+        </span>
+        <ChevronRight className="h-5 w-5 text-muted-foreground" />
+      </Link>
+
       {olvidados.length > 0 && (
         <Link to="/clientes?olvidados=1" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border-2 border-destructive/40 bg-card p-4 shadow-sm">
           <span className="min-w-0">

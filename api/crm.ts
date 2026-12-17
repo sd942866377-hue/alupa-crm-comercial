@@ -410,6 +410,15 @@ export default async function handler(req: any, res: any) {
         await at(`${T_CLI}/${id}`, { method: "PATCH", body: { typecast: true, fields: campos } });
         return res.status(200).json({ ok: true, etapa: etapaC });
       }
+      case "no_quiere": {
+        if (req.method !== "PATCH") throw new HttpError(405, "Método no permitido");
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        const motivo = txt(body.motivo);
+        const cliN = aCliente(await at(`${T_CLI}/${id}?returnFieldsByFieldId=true`));
+        const obsN = motivo ? [cliN.observaciones, `No quiere la oferta (${hoyLima()}): ${motivo}`].filter(Boolean).join("\n") : null;
+        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { typecast: true, fields: { [F.etapa]: "No quiere", [F.fechaCierre]: hoyLima(), ...(obsN ? { [F.observacion]: obsN } : {}) } } });
+        return res.status(200).json({ ok: true, etapa: "No quiere" });
+      }
       case "vendido": {
         if (req.method !== "PATCH") throw new HttpError(405, "Método no permitido");
         if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");

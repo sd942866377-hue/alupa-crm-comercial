@@ -11,6 +11,7 @@ import Ficha from "@/pages/Ficha";
 import Mapa from "@/pages/Mapa";
 import Nuevo from "@/pages/Nuevo";
 import Editar from "@/pages/Editar";
+import Cierres from "@/pages/Cierres";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
 
@@ -40,6 +41,7 @@ export default function App() {
             <Route element={<Protegida><Layout /></Protegida>}>
               <Route path="/inicio" element={<Inicio />} />
               <Route path="/clientes" element={<Clientes />} />
+              <Route path="/cierres" element={<Cierres />} />
               <Route path="/clientes/:id" element={<Ficha />} />
               <Route path="/mapa" element={<Mapa />} />
               <Route path="/nuevo" element={<Nuevo />} />

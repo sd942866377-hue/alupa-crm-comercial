@@ -105,7 +105,7 @@ export default function Clientes() {
         </div>
       </div>
       <div>
-        <p className="mb-1 text-xs font-semibold text-muted-foreground">🎯 Embudo hasta Vendido (avanza solo)</p>
+        <p className="mb-1 flex items-center justify-between text-xs font-semibold text-muted-foreground">🎯 Embudo hasta Vendido (avanza solo)<Link to="/cierres" className="text-sm text-primary underline">🏁 Ver cierres</Link></p>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {EMBUDO.map((x) => (
             <button key={x.id} onClick={() => ponerEmbudo(x.id)}
