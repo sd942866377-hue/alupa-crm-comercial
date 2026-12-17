@@ -33,7 +33,13 @@ export default function Clientes() {
   const pendientes = params.get("pendientes") === "1";
   const olvidados = params.get("olvidados") === "1";
   const quitar = (p: string) => { const n = new URLSearchParams(params); n.delete(p); setParams(n, { replace: true }); };
-  const ponerProc = (p: string) => { const n = new URLSearchParams(params); if (p && n.get("procedencia") !== p) n.set("procedencia", p); else n.delete("procedencia"); setParams(n, { replace: true }); };
+  // Al elegir una procedencia se muestran primero los que te faltan contactar.
+  const ponerProc = (p: string) => {
+    const n = new URLSearchParams(params);
+    if (p && n.get("procedencia") !== p) { n.set("procedencia", p); n.set("paso", "por-contactar"); }
+    else { n.delete("procedencia"); n.delete("paso"); }
+    setParams(n, { replace: true });
+  };
   const paso = params.get("paso") ?? "";
   const ponerPaso = (p: string) => { const n = new URLSearchParams(params); if (p && n.get("paso") !== p) n.set("paso", p); else n.delete("paso"); setParams(n, { replace: true }); };
   const ponerEtapa = (e: string) => { const n = new URLSearchParams(params); if (e) n.set("etapa", e); else n.delete("etapa"); setParams(n, { replace: true }); };
@@ -123,6 +129,12 @@ export default function Clientes() {
               Por hacer <X className="h-4 w-4" />
             </button>
           )}
+        </div>
+      )}
+      {data && params.get("procedencia") && (
+        <div className="rounded-xl bg-card p-3 text-sm shadow-sm">
+          {eProc(params.get("procedencia")!)} <b>{params.get("procedencia")}</b>: te faltan contactar <b>{cuentaPaso("por-contactar")}</b> de {base.length}.
+          {paso && <button onClick={() => ponerPaso(paso)} className="ml-2 font-semibold text-primary underline">Ver todos</button>}
         </div>
       )}
       {isLoading && <p className="text-muted-foreground">Cargando tus clientes de Airtable…</p>}

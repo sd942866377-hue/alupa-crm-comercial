@@ -179,7 +179,7 @@ export default function Inicio() {
           <span className="text-right text-xs text-muted-foreground">Nuevos</span>
           <span className="text-right text-xs text-muted-foreground">Contactos</span>
           {tablaProc.map(([k, v]) => (
-            <Link key={k} to={`/clientes?procedencia=${encodeURIComponent(k)}`} className="contents">
+            <Link key={k} to={`/clientes?procedencia=${encodeURIComponent(k)}&paso=por-contactar`} className="contents">
               <span className="truncate py-1.5 font-medium">{eProc(k)} {k}</span>
               <span className="py-1.5 text-right font-semibold text-primary">{v.nuevos}</span>
               <span className="py-1.5 text-right font-semibold text-primary">{v.contactos}</span>
