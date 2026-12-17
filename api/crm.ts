@@ -266,6 +266,25 @@ function nuevaEtapa(actual: string | null, tipo: string, llamada: string | null)
   if (tipo === "Llamada" && llamada === "no_contesto") return a === "" || a === "Nuevo" ? "No contesta" : null;
   return null;
 }
+function etapaPorVisita(actual: string | null, resultado: string | null): string | null {
+  if (!resultado || resultado === "Hecha") return avanzarA(actual, "Visitado");
+  if (resultado === "Reprogramada") return avanzarA(actual, "Visita agendada");
+  return null;
+}
+
+// Embudo hasta Vendido: cada etapa tiene un orden y nunca se retrocede.
+const RANGO: Record<string, number> = {
+  "": 0, "Nuevo": 0, "No contesta": 0, "Telp Apagado": 0, "telp ocupado": 0, "Llamar nuevamente": 0, "WhatsApp enviado": 0,
+  "Contactado": 1, "Seguimiento": 1, "Visita agendada": 2, "Visitado": 3, "Cotización enviada": 4, "Cierre ganado": 5, "Cliente": 5,
+};
+const PERDIDOS = ["No quiere", "TelpNoExiste"];
+/** Devuelve `destino` solo si el cliente está en una etapa anterior (y no está cerrado). */
+function avanzarA(actual: string | null, destino: string): string | null {
+  const a = (actual ?? "").trim();
+  if (PERDIDOS.includes(a)) return null;
+  const r = RANGO[a] ?? 0;
+  return r < RANGO[destino] ? destino : null;
+}
 
 async function registrarContacto(clienteId: string, nombre: string, tipo: string, nota: string | null, fecha?: string, resultado?: string | null, reprogramar?: string | null,
   avance?: { etapa: string | null; estadoLlamada: string | null; llamada: string | null }) {
@@ -280,7 +299,7 @@ async function registrarContacto(clienteId: string, nombre: string, tipo: string
   if (tipo === "WhatsApp") extra[F.waEnviado] = true;
   let etapa: string | null = null;
   if (avance) {
-    etapa = nuevaEtapa(avance.etapa, tipo, avance.llamada);
+    etapa = tipo === "Visita" ? etapaPorVisita(avance.etapa, resultado ?? null) : nuevaEtapa(avance.etapa, tipo, avance.llamada);
     if (etapa) extra[F.etapa] = etapa;
     if (tipo === "Llamada" && avance.llamada) {
       extra[F.resultado] = avance.llamada === "contesto" ? "Respondió" : "No contesta";
@@ -368,8 +387,10 @@ export default async function handler(req: any, res: any) {
         if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
         const fecha = String(body.fecha ?? "");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new HttpError(400, "Fecha no válida");
-        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { fields: { [F.proximaAccion]: fecha } } });
-        return res.status(200).json({ ok: true });
+        const cliA = aCliente(await at(`${T_CLI}/${id}?returnFieldsByFieldId=true`));
+        const etapaA = avanzarA(cliA.estado, "Visita agendada");
+        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { typecast: true, fields: { [F.proximaAccion]: fecha, ...(etapaA ? { [F.etapa]: etapaA } : {}) } } });
+        return res.status(200).json({ ok: true, etapa: etapaA });
       }
       case "cotizacion": {
         if (req.method !== "PATCH") throw new HttpError(405, "Método no permitido");
@@ -377,8 +398,24 @@ export default async function handler(req: any, res: any) {
         const monto = body.monto === null || body.monto === "" || body.monto === undefined ? null : Number(body.monto);
         if (monto !== null && (!Number.isFinite(monto) || monto < 0 || monto > 10_000_000)) throw new HttpError(400, "Monto no válido");
         const estado = ESTADOS_COT.includes(body.estado) ? body.estado : null;
-        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { fields: { [F.montoCot]: monto === null ? null : Math.round(monto * 100) / 100, [F.estadoCot]: estado } } });
-        return res.status(200).json({ ok: true });
+        const cliC = aCliente(await at(`${T_CLI}/${id}?returnFieldsByFieldId=true`));
+        const campos: Record<string, unknown> = { [F.montoCot]: monto === null ? null : Math.round(monto * 100) / 100, [F.estadoCot]: estado };
+        let etapaC: string | null = null;
+        if (estado === "Aceptada") {
+          const ya = ["Cierre ganado", "Cliente"].includes((cliC.estado ?? "").trim());
+          if (!ya) { etapaC = "Cierre ganado"; campos[F.etapa] = etapaC; campos[F.fechaCierre] = hoyLima(); }
+        } else if (monto !== null || (estado && estado !== "Por enviar" && estado !== "Rechazada")) {
+          etapaC = avanzarA(cliC.estado, "Cotización enviada");
+          if (etapaC) campos[F.etapa] = etapaC;
+        }
+        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { typecast: true, fields: campos } });
+        return res.status(200).json({ ok: true, etapa: etapaC });
+      }
+      case "vendido": {
+        if (req.method !== "PATCH") throw new HttpError(405, "Método no permitido");
+        if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        await at(`${T_CLI}/${id}`, { method: "PATCH", body: { typecast: true, fields: { [F.etapa]: "Cierre ganado", [F.fechaCierre]: hoyLima() } } });
+        return res.status(200).json({ ok: true, etapa: "Cierre ganado" });
       }
       case "foto_subir": {
         if (req.method !== "POST") throw new HttpError(405, "Método no permitido");

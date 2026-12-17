@@ -62,6 +62,11 @@ export default function Ficha() {
     },
     onError: (e) => toast.error(mensajeError(e)),
   });
+  const vendido = useMutation({
+    mutationFn: () => api<{ etapa?: string | null }>("vendido", { method: "PATCH", params: { id: id! } }),
+    onSuccess: (r) => avisar(r, "🎉 ¡Venta cerrada!"),
+    onError: (e) => toast.error(mensajeError(e)),
+  });
   const eliminar = useMutation({
     mutationFn: async () => {
       await api("eliminar", { method: "DELETE", params: { id } });
@@ -149,6 +154,17 @@ export default function Ficha() {
       </section>
 
       <Agendar c={c} />
+      {["Cierre ganado", "Cliente"].includes((c.estado ?? "").trim()) ? (
+        <p className="rounded-2xl bg-card p-4 text-center text-lg font-semibold shadow-sm">🎉 Vendido{c.fecha_cierre ? ` el ${fechaCorta(String(c.fecha_cierre).slice(0, 10))}` : ""}</p>
+      ) : (
+        <ConfirmarDialogo
+          trigger={<Button className="h-14 w-full text-lg">🎉 Vendido</Button>}
+          titulo={`¿${c.nombre_apellido || "Este cliente"} ya compró?`}
+          descripcion="Pasará a Vendido con la fecha de hoy y saldrá de tus pendientes."
+          textoAccion="Sí, vendido"
+          onConfirmar={() => vendido.mutate()}
+        />
+      )}
       <Cotizacion key={`${c.monto_cotizacion}|${c.estado_cotizacion}`} c={c} />
       <Fotos clienteId={c.id} fotos={c.fotos ?? []} />
 

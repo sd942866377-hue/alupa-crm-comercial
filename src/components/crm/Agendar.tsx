@@ -18,10 +18,10 @@ export function Agendar({ c }: { c: Cliente }) {
   const [tipo, setTipo] = useState("Visita");
 
   const guardar = useMutation({
-    mutationFn: () => api("agendar", { method: "PATCH", params: { id: c.id }, body: { fecha: dia } }),
-    onSuccess: () => {
+    mutationFn: () => api<{ etapa?: string | null }>("agendar", { method: "PATCH", params: { id: c.id }, body: { fecha: dia } }),
+    onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["clientes"] });
-      toast.success(`Agendado para el ${fechaCorta(dia)}`);
+      toast.success(`Agendado para el ${fechaCorta(dia)}${r?.etapa ? `. Pasó a: ${r.etapa}` : ""}`);
       setAbierto(false);
     },
     onError: (e) => toast.error(mensajeError(e)),

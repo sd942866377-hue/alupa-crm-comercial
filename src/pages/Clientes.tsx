@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { EstadoBadge } from "@/components/crm/EstadoBadge";
 import { clientesQuery, type Cliente } from "@/components/crm/data";
 import { colorEstado, diaLima, ESTADOS, mensajeError, PROCEDENCIAS } from "@/lib/crm";
-import { CERRADOS, esOlvidado, pasoDe, PASOS, ultimoContacto } from "@/lib/actividad";
+import { CERRADOS, EMBUDO, embudoDe, esOlvidado, pasoDe, PASOS, ultimoContacto } from "@/lib/actividad";
 import { eProc } from "@/lib/emojis";
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -49,7 +49,10 @@ export default function Clientes() {
     (!olvidados || esOlvidado(c, hoy)) &&
     (!pendientes || (!!c.proxima_accion && c.proxima_accion.slice(0, 10) <= hoy && !CERRADOS.includes((c.estado ?? "").trim()))) &&
     (!t || [c.nombre_apellido, c.telefono, c.distrito ?? "", c.direccion ?? "", c.observaciones ?? ""].some((x) => sinTildes(x).includes(t))));
-  const lista = paso ? base.filter((c) => pasoDe(c) === paso) : base;
+  const embudo = params.get("embudo") ?? "";
+  const ponerEmbudo = (p: string) => { const n = new URLSearchParams(params); if (p && n.get("embudo") !== p) n.set("embudo", p); else n.delete("embudo"); setParams(n, { replace: true }); };
+  const lista = base.filter((c) => (!paso || pasoDe(c) === paso) && (!embudo || embudoDe(c) === embudo));
+  const cuentaEmbudo = (id: string) => base.filter((c) => embudoDe(c) === id).length;
   const cuentaPaso = (id: string) => base.filter((c) => pasoDe(c) === id).length;
 
   const claveFiltro = `${q}|${params.toString()}`;
@@ -97,6 +100,17 @@ export default function Clientes() {
                 const de = data.filter((c) => (c.procedencia ?? "").trim() === p);
                 return ` ${de.filter((c) => pasoDe(c) === "por-contactar").length}/${de.length}`;
               })() : ""}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="mb-1 text-xs font-semibold text-muted-foreground">🎯 Embudo hasta Vendido (avanza solo)</p>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {EMBUDO.map((x) => (
+            <button key={x.id} onClick={() => ponerEmbudo(x.id)}
+              className={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${embudo === x.id ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
+              {x.titulo} ({data ? cuentaEmbudo(x.id) : "…"})
             </button>
           ))}
         </div>
@@ -160,7 +174,7 @@ export default function Clientes() {
                 <EstadoBadge estado={c.estado} />
               </div>
               <div className="mt-1 text-sm text-muted-foreground">{[c.telefono, c.distrito, c.tipo, c.estado_llamada?.trim()].filter(Boolean).join(" · ")}</div>
-              <div className="mt-1 text-xs font-semibold">{PASOS.find((x) => x.id === pasoDe(c))?.titulo}</div>
+              <div className="mt-1 text-xs font-semibold">{EMBUDO.find((x) => x.id === embudoDe(c))?.titulo} · {PASOS.find((x) => x.id === pasoDe(c))?.titulo}</div>
               {olvidados && <div className="mt-1 text-xs font-semibold text-destructive">Último contacto: {new Date(`${ultimoContacto(c)}T12:00:00-05:00`).toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Lima" })}</div>}
               {c.observaciones && <div className="mt-1 line-clamp-2 text-sm">{c.observaciones}</div>}
             </Link>

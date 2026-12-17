@@ -16,10 +16,10 @@ export function Cotizacion({ c }: { c: Cliente }) {
   const [estado, setEstado] = useState<string | null>(c.estado_cotizacion ?? "Por enviar");
 
   const guardar = useMutation({
-    mutationFn: () => api("cotizacion", { method: "PATCH", params: { id: c.id }, body: { monto: monto.trim() === "" ? null : Number(monto.replace(",", ".")), estado } }),
-    onSuccess: () => {
+    mutationFn: () => api<{ etapa?: string | null }>("cotizacion", { method: "PATCH", params: { id: c.id }, body: { monto: monto.trim() === "" ? null : Number(monto.replace(",", ".")), estado } }),
+    onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["clientes"] });
-      toast.success("Cotización guardada");
+      toast.success(r?.etapa === "Cierre ganado" ? "🎉 ¡Venta cerrada! Pasó a: Vendido" : `Cotización guardada${r?.etapa ? `. Pasó a: ${r.etapa}` : ""}`);
       setEditando(false);
     },
     onError: (e) => toast.error(mensajeError(e)),

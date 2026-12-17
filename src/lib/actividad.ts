@@ -62,3 +62,25 @@ export function pasoDe(c: Cliente): string {
   const n = c.contactos_seguimiento ?? 0;
   return n <= 0 ? "por-contactar" : n === 1 ? "1" : n === 2 ? "2" : "3";
 }
+
+/** Embudo de venta hasta Vendido, según la etapa comercial (avanza solo, nunca retrocede). */
+export const EMBUDO = [
+  { id: "por-contactar", titulo: "📋 Por contactar" },
+  { id: "contactado", titulo: "📞 Contactado" },
+  { id: "agendada", titulo: "🗓️ Visita agendada" },
+  { id: "visitado", titulo: "🏠 Visitado" },
+  { id: "cotizado", titulo: "📝 Cotizado" },
+  { id: "vendido", titulo: "🎉 Vendido" },
+  { id: "perdido", titulo: "🚫 No quiere" },
+] as const;
+
+export function embudoDe(c: Cliente): string {
+  const e = (c.estado ?? "").trim();
+  if (e === "Cierre ganado" || e === "Cliente") return "vendido";
+  if (e === "No quiere" || e === "TelpNoExiste") return "perdido";
+  if (e === "Cotización enviada") return "cotizado";
+  if (e === "Visitado") return "visitado";
+  if (e === "Visita agendada") return "agendada";
+  if (e === "Contactado" || e === "Seguimiento" || e === "WhatsApp enviado") return "contactado";
+  return (c.contactos_seguimiento ?? 0) > 0 ? "contactado" : "por-contactar";
+}
