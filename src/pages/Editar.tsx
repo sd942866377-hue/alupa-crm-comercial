@@ -13,11 +13,12 @@ export default function Editar() {
   const navigate = useNavigate();
   const m = useMutation({
     mutationFn: async (v: ClienteInput) => {
-      await api("editar", { method: "PATCH", params: { id }, body: v });
+      return api<{ contacto?: string | null }>("editar", { method: "PATCH", params: { id }, body: v });
     },
-    onSuccess: () => {
+    onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["clientes"] });
-      toast.success("Cambios guardados");
+      qc.invalidateQueries({ queryKey: ["contactos"] });
+      toast.success(r?.contacto ? `Cambios guardados. Se anotó como ${r.contacto} y sale de Por contactar` : "Cambios guardados");
       navigate(`/clientes/${id}`);
     },
     onError: (e) => toast.error(mensajeError(e)),

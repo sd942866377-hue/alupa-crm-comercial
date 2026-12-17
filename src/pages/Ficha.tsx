@@ -43,10 +43,11 @@ export default function Ficha() {
     qc.invalidateQueries({ queryKey: ["clientes"] });
     toast.success(r?.etapa ? `${base}. Pasó a: ${r.etapa}` : base);
   };
+  const [detalleLlamada, setDetalleLlamada] = useState("");
   const anotarLlamada = useMutation({
     mutationFn: (res: "contesto" | "no_contesto") =>
-      api<{ etapa?: string | null }>("contacto_crear", { method: "POST", body: { cliente_id: id, tipo: "Llamada", llamada: res, nota: res === "contesto" ? "Contestó" : "No contestó" } }),
-    onSuccess: (r) => { setPreguntarLlamada(false); avisar(r, "📞 Llamada anotada"); },
+      api<{ etapa?: string | null }>("contacto_crear", { method: "POST", body: { cliente_id: id, tipo: "Llamada", llamada: res, nota: `${res === "contesto" ? "Contestó" : "No contestó"}${detalleLlamada.trim() ? `. ${detalleLlamada.trim()}` : ""}` } }),
+    onSuccess: (r) => { setPreguntarLlamada(false); setDetalleLlamada(""); avisar(r, "📞 Llamada anotada"); },
     onError: (e) => toast.error(mensajeError(e)),
   });
 
@@ -125,6 +126,7 @@ export default function Ficha() {
             <h2 className="font-semibold">📞 ¿Cómo te fue con la llamada?</h2>
             <button type="button" onClick={() => setPreguntarLlamada(false)} className="text-sm font-semibold text-primary">Cerrar</button>
           </div>
+          <Input aria-label="Detalle de la llamada" placeholder="Detalle para la próxima llamada (opcional): colgó al oír mi nombre, etc." className="h-12 text-base" value={detalleLlamada} onChange={(e) => setDetalleLlamada(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <Button className="h-12 text-base" disabled={anotarLlamada.isPending} onClick={() => anotarLlamada.mutate("contesto")}>✅ Contestó</Button>
             <Button variant="outline" className="h-12 text-base" disabled={anotarLlamada.isPending} onClick={() => anotarLlamada.mutate("no_contesto")}>❌ No contestó</Button>

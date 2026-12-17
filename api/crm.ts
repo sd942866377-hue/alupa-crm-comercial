@@ -367,8 +367,32 @@ export default async function handler(req: any, res: any) {
       case "editar": {
         if (req.method !== "PATCH") throw new HttpError(405, "Método no permitido");
         if (!ID.test(id)) throw new HttpError(400, "Cliente no válido");
+        const antes = aCliente(await at(`${T_CLI}/${id}?returnFieldsByFieldId=true`));
+        const ea = (antes.estado ?? "").trim(), en = String(body.estado ?? "").trim();
+        // Si al editar cambias la etapa a una que significa que ya lo contactaste, se anota como contacto
+        // y el cliente sale de "Por contactar", igual que con los botones de llamada o WhatsApp.
+        const tipoPorEtapa: Record<string, string> = {
+          "WhatsApp enviado": "WhatsApp", "Contactado": "Llamada", "Seguimiento": "Llamada", "Llamar nuevamente": "Llamada",
+          "No contesta": "Llamada", "Telp Apagado": "Llamada", "telp ocupado": "Llamada", "Visitado": "Visita",
+        };
+        const tipoE = en && en !== ea ? tipoPorEtapa[en] : undefined;
+        if (tipoE) {
+          const oa = (antes.observaciones ?? "").trim(), on = String(body.observaciones ?? "").trim();
+          const agregado = on && on !== oa ? (on.startsWith(oa) ? on.slice(oa.length).trim() : on) : "";
+          const nota = `Anotado al editar: ${en}${agregado ? `. ${agregado.slice(0, 500)}` : ""}`;
+          await registrarContacto(id, antes.nombre_apellido || "Cliente", tipoE, nota);
+          if (tipoE === "Llamada") {
+            const contesto = ["Contactado", "Seguimiento", "Llamar nuevamente"].includes(en);
+            const resultadoL = en === "Telp Apagado" ? "Teléfono apagado" : en === "telp ocupado" ? "telp ocupado " : contesto ? "Respondió" : "No contesta";
+            const el = (antes.estado_llamada ?? "").trim();
+            await at(`${T_CLI}/${id}`, { method: "PATCH", body: { typecast: true, fields: {
+              [F.resultado]: resultadoL,
+              ...(["", "Pendiente", "nuevo", "No contesta"].includes(el) ? { [F.estadoLlamada]: contesto ? "Llamado" : "No contesta" } : {}),
+            } } });
+          }
+        }
         await at(`${T_CLI}/${id}`, { method: "PATCH", body: { typecast: true, fields: campos(body) } });
-        return res.status(200).json({ ok: true });
+        return res.status(200).json({ ok: true, contacto: tipoE ?? null });
       }
       case "eliminar": {
         if (req.method !== "DELETE") throw new HttpError(405, "Método no permitido");
