@@ -35,19 +35,30 @@ export default function Ficha() {
   const [waAbierto, setWaAbierto] = useState(false);
   const [resultado, setResultado] = useState<string>("Hecha");
   const [reprogramar, setReprogramar] = useState(mananaLima());
+  const [llamada, setLlamada] = useState<"contesto" | "no_contesto">("contesto");
+  const [preguntarLlamada, setPreguntarLlamada] = useState(false);
+  const avisar = (r: { etapa?: string | null }, base: string) => {
+    qc.invalidateQueries({ queryKey: ["contactos"] });
+    qc.invalidateQueries({ queryKey: ["clientes"] });
+    toast.success(r?.etapa ? `${base}. Pasó a: ${r.etapa}` : base);
+  };
+  const anotarLlamada = useMutation({
+    mutationFn: (res: "contesto" | "no_contesto") =>
+      api<{ etapa?: string | null }>("contacto_crear", { method: "POST", body: { cliente_id: id, tipo: "Llamada", llamada: res, nota: res === "contesto" ? "Contestó" : "No contestó" } }),
+    onSuccess: (r) => { setPreguntarLlamada(false); avisar(r, "📞 Llamada anotada"); },
+    onError: (e) => toast.error(mensajeError(e)),
+  });
 
   const registrar = useMutation({
     mutationFn: async () => {
-      await api("contacto_crear", {
+      return api<{ etapa?: string | null }>("contacto_crear", {
         method: "POST",
-        body: { cliente_id: id, tipo, nota: nota.trim() || null, resultado: tipo === "Visita" ? resultado : null, reprogramar: tipo === "Visita" && resultado === "Reprogramada" ? reprogramar : null },
+        body: { cliente_id: id, tipo, nota: nota.trim() || null, resultado: tipo === "Visita" ? resultado : null, reprogramar: tipo === "Visita" && resultado === "Reprogramada" ? reprogramar : null, llamada: tipo === "Llamada" ? llamada : null },
       });
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["contactos"] });
-      qc.invalidateQueries({ queryKey: ["clientes"] });
+    onSuccess: (r) => {
       setNota(""); setAbierto(false);
-      toast.success("Contacto registrado");
+      avisar(r, "Contacto registrado");
     },
     onError: (e) => toast.error(mensajeError(e)),
   });
@@ -84,7 +95,7 @@ export default function Ficha() {
         <p className="mt-1 text-sm"><span className="text-muted-foreground">Procedencia: </span><span className="font-semibold">{c.procedencia?.trim() ? `${eProc(c.procedencia)} ${c.procedencia.trim()}` : "Sin procedencia (elígela en Editar)"}</span></p>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <a href={`tel:${tel}`} className={`${grande} bg-primary text-primary-foreground`}><Phone className="h-6 w-6" />Llamar</a>
+        <a href={`tel:${tel}`} onClick={() => setPreguntarLlamada(true)} className={`${grande} bg-primary text-primary-foreground`}><Phone className="h-6 w-6" />Llamar</a>
         {waNumero ? (
           <button type="button" onClick={() => setWaAbierto((x) => !x)} className={`${grande} text-primary-foreground`} style={{ background: "var(--estado-cliente)" }}><MessageCircle className="h-6 w-6" />WhatsApp</button>
         ) : (
@@ -96,6 +107,19 @@ export default function Ficha() {
           <span className={`${grande} bg-muted text-muted-foreground`}><Navigation className="h-6 w-6" />Sin ubicación</span>
         )}
       </div>
+      {preguntarLlamada && (
+        <section className="space-y-3 rounded-2xl border-2 border-primary bg-card p-4 shadow-sm">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <h2 className="font-semibold">📞 ¿Cómo te fue con la llamada?</h2>
+            <button type="button" onClick={() => setPreguntarLlamada(false)} className="text-sm font-semibold text-primary">Cerrar</button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="h-12 text-base" disabled={anotarLlamada.isPending} onClick={() => anotarLlamada.mutate("contesto")}>✅ Contestó</Button>
+            <Button variant="outline" className="h-12 text-base" disabled={anotarLlamada.isPending} onClick={() => anotarLlamada.mutate("no_contesto")}>❌ No contestó</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Se anota en el historial y el cliente avanza en tu seguimiento.</p>
+        </section>
+      )}
       {waAbierto && waNumero && <WhatsAppListo c={c} numero={waNumero} onCerrar={() => setWaAbierto(false)} />}
       <section className="space-y-3 rounded-2xl bg-card p-4 shadow-sm">
         <Dato label="Celular" valor={c.telefono} />
@@ -155,6 +179,17 @@ export default function Ficha() {
                     <input type="date" value={reprogramar} onChange={(e) => setReprogramar(e.target.value)} className="mt-1 h-11 w-full rounded-md border bg-card px-3 text-base" />
                   </label>
                 )}
+              </div>
+            )}
+            {tipo === "Llamada" && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">📞 ¿Contestó?</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {([["contesto", "✅ Contestó"], ["no_contesto", "❌ No contestó"]] as const).map(([v, t]) => (
+                    <button key={v} type="button" onClick={() => setLlamada(v)}
+                      className={`h-11 rounded-lg border text-sm font-medium ${llamada === v ? "border-primary bg-primary text-primary-foreground" : ""}`}>{t}</button>
+                  ))}
+                </div>
               </div>
             )}
             <Textarea aria-label="Nota" placeholder="Nota (opcional)" rows={3} className="text-base" value={nota} onChange={(e) => setNota(e.target.value)} />

@@ -257,7 +257,18 @@ async function contactosDe(clienteId: string) {
   return out.map(aContacto).sort((a, b) => (a.fecha_hora < b.fecha_hora ? 1 : -1));
 }
 
-async function registrarContacto(clienteId: string, nombre: string, tipo: string, nota: string | null, fecha?: string, resultado?: string | null, reprogramar?: string | null) {
+// Avance automático del embudo al registrar un WhatsApp o una llamada.
+const ANTES_DE_CONTACTO = ["", "Nuevo", "No contesta", "Telp Apagado", "telp ocupado", "Llamar nuevamente"];
+function nuevaEtapa(actual: string | null, tipo: string, llamada: string | null): string | null {
+  const a = (actual ?? "").trim();
+  if (tipo === "WhatsApp") return a === "" || a === "Nuevo" ? "WhatsApp enviado" : null;
+  if (tipo === "Llamada" && llamada === "contesto") return [...ANTES_DE_CONTACTO, "WhatsApp enviado"].includes(a) ? "Contactado" : null;
+  if (tipo === "Llamada" && llamada === "no_contesto") return a === "" || a === "Nuevo" ? "No contesta" : null;
+  return null;
+}
+
+async function registrarContacto(clienteId: string, nombre: string, tipo: string, nota: string | null, fecha?: string, resultado?: string | null, reprogramar?: string | null,
+  avance?: { etapa: string | null; estadoLlamada: string | null; llamada: string | null }) {
   const ahora = fecha ?? new Date().toISOString();
   const fc: Record<string, unknown> = { [C.resumen]: `${tipo} - ${nombre}`, [C.cliente]: [clienteId], [C.fecha]: ahora, [C.tipo]: tipo, [C.nota]: nota };
   if (resultado) fc[C.resultado] = resultado;
@@ -267,7 +278,18 @@ async function registrarContacto(clienteId: string, nombre: string, tipo: string
   if (tipo === "Visita") extra[F.fechaVisita] = hoyLima();
   if (tipo === "Llamada") { extra[F.fechaLlamada] = hoyLima(); extra[F.ultimaLlamada] = ahora; }
   if (tipo === "WhatsApp") extra[F.waEnviado] = true;
+  let etapa: string | null = null;
+  if (avance) {
+    etapa = nuevaEtapa(avance.etapa, tipo, avance.llamada);
+    if (etapa) extra[F.etapa] = etapa;
+    if (tipo === "Llamada" && avance.llamada) {
+      extra[F.resultado] = avance.llamada === "contesto" ? "Respondió" : "No contesta";
+      const el = (avance.estadoLlamada ?? "").trim();
+      if (["", "Pendiente", "nuevo", "No contesta"].includes(el)) extra[F.estadoLlamada] = avance.llamada === "contesto" ? "Llamado" : "No contesta";
+    }
+  }
   await at(`${T_CLI}/${clienteId}`, { method: "PATCH", body: { typecast: true, fields: extra } });
+  return etapa;
 }
 
 export default async function handler(req: any, res: any) {
@@ -295,8 +317,21 @@ export default async function handler(req: any, res: any) {
     const id = String(req.query?.id ?? "");
     switch (accion) {
       case "clientes": {
-        const recs = await listar(T_CLI);
-        const lista = recs.map(aCliente).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+        const [recs, cons] = await Promise.all([listar(T_CLI), listar(T_CON)]);
+        const cuenta = new Map<string, number>();
+        for (const k of cons) {
+          const tipo = nom(k.fields?.[C.tipo]);
+          if (tipo !== "WhatsApp" && tipo !== "Llamada") continue;
+          for (const cid of (k.fields?.[C.cliente] ?? []) as string[]) cuenta.set(cid, (cuenta.get(cid) ?? 0) + 1);
+        }
+        const lista = recs.map((r: any) => {
+          const c: any = aCliente(r);
+          let n = cuenta.get(r.id) ?? 0;
+          // Contactos hechos fuera de la app (marcados en Airtable) cuentan como uno.
+          if (n === 0 && (c.whatsapp_enviado || c.fecha_llamada || c.ultima_llamada)) n = 1;
+          c.contactos_seguimiento = n;
+          return c;
+        }).sort((a: any, b: any) => (a.created_at < b.created_at ? 1 : -1));
         return res.status(200).json(lista);
       }
       case "cliente": {
@@ -386,8 +421,10 @@ export default async function handler(req: any, res: any) {
         const resultado = tipo === "Visita" && RESULTADOS.includes(body.resultado) ? body.resultado : null;
         const rep = String(body.reprogramar ?? "");
         const reprogramar = resultado === "Reprogramada" && /^\d{4}-\d{2}-\d{2}$/.test(rep) ? rep : null;
-        await registrarContacto(cid, cli.nombre_apellido || "Cliente", tipo, txt(body.nota), undefined, resultado, reprogramar);
-        return res.status(200).json({ ok: true });
+        const llamada = tipo === "Llamada" && ["contesto", "no_contesto"].includes(body.llamada) ? String(body.llamada) : null;
+        const etapa = await registrarContacto(cid, cli.nombre_apellido || "Cliente", tipo, txt(body.nota), undefined, resultado, reprogramar,
+          { etapa: cli.estado, estadoLlamada: cli.estado_llamada, llamada });
+        return res.status(200).json({ ok: true, etapa });
       }
       default:
         throw new HttpError(404, "Acción no encontrada");

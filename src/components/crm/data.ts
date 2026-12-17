@@ -29,6 +29,8 @@ export type Cliente = {
   monto_cotizacion: number | null;
   estado_cotizacion: string | null;
   created_at: string;
+  /** WhatsApp y llamadas hechos (solo viene en la lista de clientes). */
+  contactos_seguimiento?: number;
 };
 export type Foto = { id: string; url: string; mini: string; nombre: string };
 export type Contacto = { id: string; cliente_id: string | null; fecha_hora: string; tipo: string; nota: string | null; resultado: string | null };

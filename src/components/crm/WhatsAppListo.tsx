@@ -24,8 +24,8 @@ export function WhatsAppListo({ c, numero, onCerrar }: { c: Cliente; numero: str
   const [anotar, setAnotar] = useState(true);
 
   const registrar = useMutation({
-    mutationFn: (t: string) => api("contacto_crear", { method: "POST", body: { cliente_id: c.id, tipo: "WhatsApp", nota: `Mensaje: ${t}` } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["contactos"] }); qc.invalidateQueries({ queryKey: ["clientes"] }); toast.success("Anotado en el historial"); },
+    mutationFn: (t: string) => api<{ etapa?: string | null }>("contacto_crear", { method: "POST", body: { cliente_id: c.id, tipo: "WhatsApp", nota: `Mensaje: ${t}` } }),
+    onSuccess: (r) => { qc.invalidateQueries({ queryKey: ["contactos"] }); qc.invalidateQueries({ queryKey: ["clientes"] }); toast.success(r?.etapa ? `💬 Anotado. Pasó a: ${r.etapa}` : "💬 Anotado en tu seguimiento"); },
     onError: (e) => toast.error(mensajeError(e)),
   });
 

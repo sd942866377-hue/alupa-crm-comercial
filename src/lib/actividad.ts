@@ -47,3 +47,18 @@ export function esOlvidado(c: Cliente, hoy: string, dias = 30) {
   const limite = new Date(new Date(`${hoy}T12:00:00-05:00`).getTime() - dias * 86400000).toISOString().slice(0, 10);
   return ultimoContacto(c) < limite;
 }
+
+/** Paso del cliente en tu seguimiento, según cuántos WhatsApp o llamadas le hiciste. */
+export const PASOS = [
+  { id: "por-contactar", titulo: "📋 Por contactar" },
+  { id: "1", titulo: "1️⃣ 1 contacto" },
+  { id: "2", titulo: "2️⃣ 2 contactos" },
+  { id: "3", titulo: "🔁 3 o más" },
+  { id: "cerrado", titulo: "✅ Cerrados" },
+] as const;
+
+export function pasoDe(c: Cliente): string {
+  if (CERRADOS.includes((c.estado ?? "").trim())) return "cerrado";
+  const n = c.contactos_seguimiento ?? 0;
+  return n <= 0 ? "por-contactar" : n === 1 ? "1" : n === 2 ? "2" : "3";
+}
