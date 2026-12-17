@@ -45,16 +45,15 @@ const C = {
   nota: "fldDNWNNyIARiVi81",
   resultado: "fldM0bI2aEY2IHP2s",
 };
-// Procedencias que usa Henry. "Call center" y "Denuncia policial" se guardan en las opciones que ya existen.
-const PROCEDENCIAS = ["Call center", "Call alianza", "Call marketing", "Alianza Promart", "Campo", "Referido", "Datos", "Denuncia policial"];
-const PROC_ESCRIBIR: Record<string, string> = { "Call center": "Call Center" };
+// Procedencias que usa Henry. "Call center" ahora es "Call marketing" y "Call alianza" es "Alianza Promart".
+const PROCEDENCIAS = ["Call marketing", "Alianza Promart", "Campo", "Referido", "Datos", "Denuncia policial"];
+const PROC_ESCRIBIR: Record<string, string> = {};
 function procedencia(sel: string | null, lead: string | null): string | null {
   const canon = (v: string | null) => {
     const t = (v ?? "").trim().toLowerCase();
     if (!t) return null;
-    if (t === "call center") return "Call center";
-    if (t === "call alianza") return "Call alianza";
-    if (t === "call marketing" || t.startsWith("marketing")) return "Call marketing";
+    if (t === "call center" || t === "call marketing" || t.startsWith("marketing")) return "Call marketing";
+    if (t === "call alianza") return "Alianza Promart";
     if (t.startsWith("alianza promart") || t.startsWith("alianza. pro")) return "Alianza Promart";
     if (t === "campo" || t === "visita campo" || t === "visita en frío" || t === "visita en frio") return "Campo";
     if (t === "referido") return "Referido";

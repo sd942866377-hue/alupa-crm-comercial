@@ -6,7 +6,7 @@ export const ESTADOS = [
 ] as const;
 export const ESTADO_INICIAL = "Visitado";
 export const TIPOS_CLIENTE = ["Casa", "Negocio", "Departamento", "Colegio", "Otro"] as const;
-export const PROCEDENCIAS = ["Call center", "Call alianza", "Call marketing", "Alianza Promart", "Campo", "Referido", "Datos", "Denuncia policial"] as const;
+export const PROCEDENCIAS = ["Call marketing", "Alianza Promart", "Campo", "Referido", "Datos", "Denuncia policial"] as const;
 export const TIPOS_CONTACTO = ["Visita", "Llamada", "WhatsApp"] as const;
 export const ESTADOS_COTIZACION = ["Por enviar", "Enviada", "Negociando", "Aceptada", "Rechazada"] as const;
 export const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
