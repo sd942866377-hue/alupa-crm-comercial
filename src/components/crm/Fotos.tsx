@@ -59,7 +59,7 @@ export function Fotos({ clienteId, fotos }: { clienteId: string; fotos: Foto[] }
       </div>
       <input ref={entrada} type="file" accept="image/*" className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; if (f) subir.mutate(f); e.target.value = ""; }} />
-      {fotos.length === 0 && <p className="text-sm text-muted-foreground">Toma una foto de la fachada o de la cotización y queda guardada en tu Airtable.</p>}
+      {fotos.length === 0 && <p className="text-sm text-muted-foreground">Toma una foto de la fachada o de la cotización y queda guardada en tu CRM.</p>}
       {fotos.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           {fotos.map((f) => (
@@ -70,7 +70,7 @@ export function Fotos({ clienteId, fotos }: { clienteId: string; fotos: Foto[] }
               <ConfirmarDialogo
                 trigger={<button type="button" aria-label="Quitar foto" className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white"><X className="h-4 w-4" /></button>}
                 titulo="¿Quitar esta foto?"
-                descripcion="Se quitará de la ficha del cliente en tu Airtable."
+                descripcion="Se quitará de la ficha del cliente."
                 textoAccion="Sí, quitar"
                 onConfirmar={() => quitar.mutate(f.id)}
               />

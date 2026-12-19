@@ -151,7 +151,7 @@ export default function Clientes() {
           {paso && <button onClick={() => ponerPaso(paso)} className="ml-2 font-semibold text-primary underline">Ver todos</button>}
         </div>
       )}
-      {isLoading && <p className="text-muted-foreground">Cargando tus clientes de Airtable…</p>}
+      {isLoading && <p className="text-muted-foreground">Cargando tus clientes…</p>}
       {error && <p className="rounded-xl bg-card p-4 text-destructive">{mensajeError(error)}</p>}
       {data && lista.length > 0 && (
         <p className="text-sm text-muted-foreground">

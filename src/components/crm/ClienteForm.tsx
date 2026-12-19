@@ -79,7 +79,7 @@ export function ClienteForm({ inicial, guardando, textoBoton, onSubmit }: {
           ))}
         </div>
         {v.procedencia && !(PROCEDENCIAS as readonly string[]).includes(v.procedencia) && (
-          <p className="text-xs text-muted-foreground">En tu Airtable dice "{v.procedencia}". Elige una de arriba para cambiarla.</p>
+          <p className="text-xs text-muted-foreground">Antes decía "{v.procedencia}". Elige una de arriba para cambiarla.</p>
         )}
       </div>
       <div className="grid grid-cols-2 gap-3">

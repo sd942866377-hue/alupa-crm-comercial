@@ -1,5 +1,5 @@
 // Service worker sencillo: guarda la app para abrir rápido; los datos siempre van a internet.
-const CACHE = "alupa-v5";
+const CACHE = "alupa-v6";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

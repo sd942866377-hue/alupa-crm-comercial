@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { useYo } from "@/App";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -89,6 +90,7 @@ export default function Inicio() {
   const [dia, setDia] = useState<string | null>(hoy);
   const setMes = (m: string) => { setMesBase(m); setDia(m === hoy.slice(0, 7) ? hoy : null); };
   const rm = rangoMes(mes);
+  const { data: yo } = useYo();
   const clientes = useQuery(clientesQuery());
   const contactosMes = useQuery(contactosRangoQuery(rm.inicio, rm.fin));
   const rd = rangoDia(hoy);
@@ -119,6 +121,8 @@ export default function Inicio() {
   for (const a of actMes) fila(procDe.get(a.cliente_id) ?? "Sin procedencia").contactos += 1;
   const tablaProc = [...porProc.entries()].filter(([k, v]) => (PROCEDENCIAS as readonly string[]).includes(k) || v.nuevos || v.contactos);
   const agendadosMes = lista.filter((c) => c.proxima_accion?.slice(0, 7) === mes && !CERRADOS.includes((c.estado ?? "").trim()));
+
+  if (yo?.rol === "jefe" && yo.importar_airtable) return <Navigate to="/importar" replace />;
 
   return (
     <div className="space-y-5">

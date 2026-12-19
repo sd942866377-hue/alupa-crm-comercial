@@ -14,6 +14,7 @@ import { Agendar } from "@/components/crm/Agendar";
 import { WhatsAppListo } from "@/components/crm/WhatsAppListo";
 import { Fotos } from "@/components/crm/Fotos";
 import { Cotizacion } from "@/components/crm/Cotizacion";
+import { Vendedor } from "@/components/crm/Vendedor";
 import { clienteQuery, contactosClienteQuery } from "@/components/crm/data";
 import { colorEstado, colorResultado, fechaCorta, fechaHoraLima, mensajeError, RESULTADOS_VISITA, TIPOS_CONTACTO } from "@/lib/crm";
 import { mananaLima } from "@/lib/agenda";
@@ -106,6 +107,7 @@ export default function Ficha() {
         </div>
         <p className="text-muted-foreground">{[c.tipo, c.distrito].filter(Boolean).join(" · ")}</p>
         <p className="mt-1 text-sm"><span className="text-muted-foreground">Procedencia: </span><span className="font-semibold">{c.procedencia?.trim() ? `${eProc(c.procedencia)} ${c.procedencia.trim()}` : "Sin procedencia (elígela en Editar)"}</span></p>
+        <Vendedor c={c} />
       </div>
       <div className="grid grid-cols-3 gap-2">
         <a href={`tel:${tel}`} onClick={() => setPreguntarLlamada(true)} className={`${grande} bg-primary text-primary-foreground`}><Phone className="h-6 w-6" />Llamar</a>
@@ -262,7 +264,7 @@ export default function Ficha() {
         <ConfirmarDialogo
           trigger={<Button variant="destructive" className="h-12 text-base"><Trash2 className="h-5 w-5" />Eliminar</Button>}
           titulo={`¿Eliminar a ${c.nombre_apellido}?`}
-          descripcion="Se borrará de tu Airtable junto con sus contactos. Esto no se puede deshacer."
+          descripcion="Se borrará junto con sus contactos y fotos. Esto no se puede deshacer."
           textoAccion="Sí, eliminar"
           onConfirmar={() => eliminar.mutate()}
         />

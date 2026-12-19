@@ -61,7 +61,7 @@ export function Agendar({ c }: { c: Cliente }) {
             <BellRing className="h-5 w-5" />{guardar.isPending ? "Guardando…" : "Agendar y poner alarma"}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Se guarda la fecha en tu Airtable y se abre tu Google Calendar con los datos del cliente. Toca Guardar ahí y el calendario te avisará antes, con tu aviso de siempre.
+            Se guarda la fecha en tu CRM y se abre tu Google Calendar con los datos del cliente. Toca Guardar ahí y el calendario te avisará antes, con tu aviso de siempre.
           </p>
         </div>
       )}

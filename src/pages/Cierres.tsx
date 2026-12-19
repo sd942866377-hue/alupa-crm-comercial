@@ -36,7 +36,7 @@ export default function Cierres() {
         <button className={chip(soloMes)} onClick={() => setSoloMes(true)}>📅 <span className="capitalize">{nombreMes}</span></button>
         <button className={chip(!soloMes)} onClick={() => setSoloMes(false)}>🗂️ Todo</button>
       </div>
-      {isLoading && <p className="text-muted-foreground">Cargando tus clientes de Airtable…</p>}
+      {isLoading && <p className="text-muted-foreground">Cargando tus clientes…</p>}
       {error && <p className="rounded-xl bg-card p-4 text-destructive">{mensajeError(error)}</p>}
       {data && (
         <div className="grid grid-cols-2 gap-2">

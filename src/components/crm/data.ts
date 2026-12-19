@@ -29,11 +29,13 @@ export type Cliente = {
   monto_cotizacion: number | null;
   estado_cotizacion: string | null;
   created_at: string;
+  vendedor_id?: string | null;
+  vendedor?: string | null;
   /** WhatsApp y llamadas hechos (solo viene en la lista de clientes). */
   contactos_seguimiento?: number;
 };
 export type Foto = { id: string; url: string; mini: string; nombre: string };
-export type Contacto = { id: string; cliente_id: string | null; fecha_hora: string; tipo: string; nota: string | null; resultado: string | null };
+export type Contacto = { id: string; cliente_id: string | null; fecha_hora: string; tipo: string; nota: string | null; resultado: string | null; usuario?: string | null };
 
 export const clientesQuery = () =>
   queryOptions({ queryKey: ["clientes"], queryFn: () => api<Cliente[]>("clientes"), staleTime: 60_000 });
@@ -46,3 +48,6 @@ export const contactosClienteQuery = (id: string) =>
 
 export const contactosRangoQuery = (inicio: string, fin: string) =>
   queryOptions({ queryKey: ["contactos", "rango", inicio, fin], queryFn: () => api<Contacto[]>("contactos_rango", { params: { inicio, fin } }) });
+
+export type Miembro = { id: string; nombre: string; usuario: string | null; telefono: string | null; rol: "jefe" | "supervisor" | "vendedor"; supervisor_id: string | null; activo: boolean; ultimo_ingreso: string | null };
+export const equipoQuery = () => queryOptions({ queryKey: ["equipo"], queryFn: () => api<Miembro[]>("equipo"), staleTime: 60_000 });
